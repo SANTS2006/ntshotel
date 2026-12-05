@@ -387,3 +387,14 @@ hold. The rooms of a booking cannot be swapped before arrival.
 - A withdrawal with an unknown outcome older than 23 hours blocks further ones until it is linked to its Monime payout.
 - No platform fee or commission is taken from withdrawals (decided 2026-12-05: none for now).
 - Only one person is needed for a withdrawal (refunds by payout need two).
+
+## Render hosting, NTSHOTEL name and logo, search engines (2026-12-05)
+
+- One Django service serves the API, WebSockets and website: `render.yaml`, `build.sh`, `start.sh`, [RENDER.md](RENDER.md).
+- On Render, links in emails and elsewhere use https://ntshotel.onrender.com; localhost values are ignored.
+- Writes and WebSockets from other sites are refused; Content-Security-Policy added; visitor address taken from the proxy.
+- Name NTSHOTEL and the supplied logo (icons and social preview image in `frontend/public/`).
+- Structured data, default preview image, `noindex` on private pages, staff screens loaded on demand.
+
+**Limits:** never deployed to Render. Signed-in screens not checked by eye under the new security headers. The proxy
+header for visitor addresses must be confirmed after deploy. Free-plan limits are listed in RENDER.md.

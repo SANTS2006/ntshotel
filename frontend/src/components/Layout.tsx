@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Banknote, Bell, BedDouble, CalendarCheck, Clock, FileBarChart, Globe, Hotel, LayoutDashboard, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, Wallet, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Banknote, Bell, BedDouble, CalendarCheck, Clock, FileBarChart, Globe, LayoutDashboard, LogOut, Menu, ScrollText, Settings, ShieldCheck, Users, Wallet, X } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { post, rows, tokens, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { RESOURCES } from "../modules";
-import { Button, useData } from "./ui";
+import { BrandLogo } from "./Brand";
+import { Button, Spinner, useData } from "./ui";
 
 /** Unread count, list and live push over the WebSocket (a fresh single-use ticket per connection). */
 function Notifications() {
@@ -122,7 +123,7 @@ export function Layout() {
     <div className="flex min-h-screen">
       <nav aria-label="Main" className={`${open ? "fixed inset-0 z-30 block" : "hidden"} w-full overflow-y-auto border-r border-slate-200 bg-white p-3 md:sticky md:top-0 md:block md:h-screen md:w-60 md:shrink-0`}>
         <div className="mb-4 flex items-center justify-between px-2">
-          <span className="flex items-center gap-2 font-semibold"><Hotel className="size-5 text-brand" /> {platform ? "Platform" : me?.tenant}</span>
+          <span className="flex items-center gap-2 font-semibold"><BrandLogo /> {platform ? "NTSHOTEL" : me?.tenant}</span>
           <button type="button" className="md:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X className="size-5" /></button>
         </div>
         {main.filter((m) => m.show).map(({ to, label, icon: Icon }) => (
@@ -144,7 +145,7 @@ export function Layout() {
           {!platform && <Notifications />}
           <button type="button" aria-label="Sign out" onClick={logout} className="rounded-lg p-2 hover:bg-slate-100"><LogOut className="size-5" /></button>
         </header>
-        <main className="p-4 md:p-6"><Outlet /></main>
+        <main className="p-4 md:p-6"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
       </div>
     </div>
   );

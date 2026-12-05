@@ -1,5 +1,7 @@
 # Deployment guide (Linux server, no Docker)
 
+For Render's free hosting see [RENDER.md](RENDER.md).
+
 **This guide has not been run on a real server.** It is written from the code and settings in this repository. Rehearse
 it on a staging machine first, including a restore.
 

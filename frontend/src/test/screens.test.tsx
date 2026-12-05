@@ -322,7 +322,7 @@ describe("public websites", () => {
   );
 
   it("opens sign-in only after five clicks on the empty part of the platform bar", async () => {
-    fakeApi({ ...signedOut, "GET public/platform/": { name: "HospitalityHub", contact_email: "", contact_phone: "", whatsapp: "", pricing: "" }, "GET auth/google/config/": { client_id: "" } });
+    fakeApi({ ...signedOut, "GET public/platform/": { name: "NTSHOTEL", contact_email: "", contact_phone: "", whatsapp: "", pricing: "" }, "GET auth/google/config/": { client_id: "" } });
     at("/");
     expect(await screen.findByText("Contact details have not been published yet.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /sign in|log in/i })).toBeNull();

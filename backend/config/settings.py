@@ -1,6 +1,7 @@
 """Django settings. All secrets/integrations come from environment variables."""
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 
@@ -8,14 +9,32 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env(DEBUG=(bool, False))
 environ.Env.read_env(BASE_DIR / ".env")
 
-DEBUG = env("DEBUG")
+# Render sets RENDER=true. There DEBUG is always off and a "localhost" value copied from a development .env is ignored.
+HOSTED = env.bool("RENDER", default=False)
+HOSTED_URL = (env("RENDER_EXTERNAL_URL", default="") or "https://ntshotel.onrender.com").rstrip("/")
+
+
+def _is_local(url):
+    return urlsplit(url).hostname in ("localhost", "127.0.0.1", "::1")
+
+
+def _site_url(name, local):
+    """The address put into emails, links and sitemaps."""
+    value = env(name, default="").rstrip("/")
+    if HOSTED and (not value or _is_local(value)):
+        return HOSTED_URL
+    return value or local
+
+
+DEBUG = False if HOSTED else env("DEBUG")
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="" if not DEBUG else "insecure-dev-key-change-me-0123456789abcdef")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY must be set when DEBUG is false.")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "testserver"])
 
-PLATFORM_NAME = env("PLATFORM_NAME", default="HospitalityHub")
-FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+PLATFORM_NAME = env("PLATFORM_NAME", default="NTSHOTEL")
+FRONTEND_URL = _site_url("FRONTEND_URL", "http://localhost:5173")
+GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="")  # Search Console's meta tag value
 # where the built front end is, for the prerendered public pages
 FRONTEND_DIST = env("FRONTEND_DIST", default="") or str(BASE_DIR.parent / "frontend" / "dist")
 # Shown on the platform's public website. Empty values are left off the page.
@@ -23,7 +42,11 @@ PLATFORM_CONTACT_EMAIL = env("PLATFORM_CONTACT_EMAIL", default="")
 PLATFORM_CONTACT_PHONE = env("PLATFORM_CONTACT_PHONE", default="")
 PLATFORM_WHATSAPP = env("PLATFORM_WHATSAPP", default="")
 PLATFORM_PRICING_TEXT = env("PLATFORM_PRICING_TEXT", default="")
-BACKEND_URL = env("BACKEND_URL", default="http://localhost:8000")
+BACKEND_URL = _site_url("BACKEND_URL", "http://localhost:8000")
+if HOSTED:
+    _hosts = [env("RENDER_EXTERNAL_HOSTNAME", default=""), urlsplit(FRONTEND_URL).hostname,
+              urlsplit(BACKEND_URL).hostname]
+    ALLOWED_HOSTS = sorted({h for h in [*ALLOWED_HOSTS, *_hosts] if h and h not in ("testserver",)})
 
 INSTALLED_APPS = [
     "daphne",  # makes runserver serve ASGI (HTTP + WebSockets)
@@ -61,8 +84,13 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.core.web.HealthCheckMiddleware",
+    "apps.core.web.ClientIPMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.web.SecurityHeadersMiddleware",
+    "apps.core.web.StaticFilesMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "apps.core.web.SameOriginMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -96,6 +124,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Cache / Redis
 REDIS_URL = env("REDIS_URL", default="")
+if HOSTED and REDIS_URL and _is_local(REDIS_URL):
+    REDIS_URL = ""
+# Free hosting has no worker process: tasks run in the web request and scheduled jobs in a thread of the web process.
+HAS_CELERY_WORKER = env.bool("HAS_CELERY_WORKER", default=False)
+RUN_SCHEDULER = env.bool("RUN_SCHEDULER", default=HOSTED and not HAS_CELERY_WORKER)
 if REDIS_URL:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
 else:
@@ -109,7 +142,8 @@ CHANNEL_LAYERS = {"default": (
 # --- Celery
 CELERY_BROKER_URL = REDIS_URL or "memory://"
 CELERY_RESULT_BACKEND = REDIS_URL or "cache+memory://"
-CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL)
+CELERY_TASK_ALWAYS_EAGER = (True if HOSTED and not HAS_CELERY_WORKER
+                            else env.bool("CELERY_TASK_ALWAYS_EAGER", default=not REDIS_URL))
 CELERY_TASK_ACKS_LATE = True
 
 # --- Backups (encrypted with BACKUP_ENCRYPTION_KEY, a Fernet key)
@@ -174,7 +208,7 @@ SIMPLE_JWT = {
     "CHECK_REVOKE_TOKEN": True,  # changing the password ends existing sessions
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Hospitality SaaS API", "VERSION": "1.0.0", "SERVE_INCLUDE_SCHEMA": False,
+    "TITLE": "NTSHOTEL API", "VERSION": "1.0.0", "SERVE_INCLUDE_SCHEMA": False,
     "DESCRIPTION": "Send `Authorization: Bearer <access token>`. Errors are returned as "
                    "`{\"error\": {\"code\": ..., \"detail\": ...}}`; records of another hotel answer 404.",
     "ENUM_NAME_OVERRIDES": {  # stable names for choice sets that share a field name
@@ -203,7 +237,7 @@ JWT_ACCESS_MINUTES = env.int("JWT_ACCESS_MINUTES", default=10)
 MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY", default="")  # empty = derived from SECRET_KEY
 REQUIRE_PLATFORM_ADMIN_TWO_STEP = env.bool("REQUIRE_PLATFORM_ADMIN_TWO_STEP", default=False)
 # The refresh-token cookie. The web app and the API must be served from the same site.
-AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=not DEBUG)
+AUTH_COOKIE_SECURE = True if HOSTED else env.bool("AUTH_COOKIE_SECURE", default=not DEBUG)
 AUTH_COOKIE_SAMESITE = env("AUTH_COOKIE_SAMESITE", default="Strict")
 # How long a just-spent refresh token is accepted again if its replacement never reached the browser. 0 = never.
 REFRESH_REUSE_SECONDS = env.int("REFRESH_REUSE_SECONDS", default=20)
@@ -221,6 +255,17 @@ NOTIFICATION_DAILY_PAID_LIMIT = env.int("NOTIFICATION_DAILY_PAID_LIMIT", default
 # --- CORS / security
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[FRONTEND_URL])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+if HOSTED:  # the site's own address and anything else deliberately listed; never a development one
+    CORS_ALLOWED_ORIGINS = sorted({FRONTEND_URL, *(o for o in CORS_ALLOWED_ORIGINS if not _is_local(o))})
+    CSRF_TRUSTED_ORIGINS = sorted({FRONTEND_URL, BACKEND_URL, *(o for o in CSRF_TRUSTED_ORIGINS if not _is_local(o))})
+# writes sent by a browser from any other site are refused (apps/core/web.py)
+ENFORCE_SAME_ORIGIN = env.bool("ENFORCE_SAME_ORIGIN", default=not DEBUG)
+# the request header in which the hosting proxy gives the visitor's real address; empty trusts X-Forwarded-For
+CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="CF-Connecting-IP" if HOSTED else "")
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin-allow-popups"  # Google sign-in opens a window
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Strict"
 if not DEBUG:
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -1,0 +1,42 @@
+# NTSHOTEL on Render's free plan: one web service that serves the API, the WebSockets and the website.
+# Guide: docs/RENDER.md. Values marked "sync: false" are typed into the Render dashboard, never into this file.
+services:
+  - type: web
+    name: ntshotel          # gives https://ntshotel.onrender.com
+    runtime: python
+    plan: free
+    region: frankfurt       # choose the region nearest your Neon database BEFORE first deploy; it cannot be changed
+    buildCommand: bash build.sh
+    startCommand: bash start.sh
+    healthCheckPath: /healthz
+    envVars:
+      - {key: PYTHON_VERSION, value: "3.13.5"}
+      - {key: NODE_VERSION, value: "24"}
+      - {key: DEBUG, value: "False"}
+      - {key: PLATFORM_NAME, value: NTSHOTEL}
+      - {key: FRONTEND_URL, value: "https://ntshotel.onrender.com"}
+      - {key: BACKEND_URL, value: "https://ntshotel.onrender.com"}
+      - {key: ALLOWED_HOSTS, value: ntshotel.onrender.com}
+      - {key: DJANGO_SECRET_KEY, generateValue: true}
+      - {key: MFA_ENCRYPTION_KEY, sync: false}
+      - {key: DATABASE_URL, sync: false}
+      - {key: DIRECT_DATABASE_URL, sync: false}
+      - {key: BREVO_API_KEY, sync: false}
+      - {key: BREVO_SENDER_EMAIL, sync: false}
+      - {key: BREVO_SENDER_NAME, value: NTSHOTEL}
+      - {key: CLOUDINARY_CLOUD_NAME, sync: false}
+      - {key: CLOUDINARY_API_KEY, sync: false}
+      - {key: CLOUDINARY_API_SECRET, sync: false}
+      - {key: MONIME_API_KEY, sync: false}
+      - {key: MONIME_SPACE_ID, sync: false}
+      - {key: MONIME_WEBHOOK_SECRET, sync: false}
+      - {key: GOOGLE_CLIENT_ID, sync: false}
+      - {key: GOOGLE_SITE_VERIFICATION, sync: false}
+      - {key: R2_ACCOUNT_ID, sync: false}
+      - {key: R2_ACCESS_KEY_ID, sync: false}
+      - {key: R2_SECRET_ACCESS_KEY, sync: false}
+      - {key: R2_BUCKET, sync: false}
+      - {key: BACKUP_ENCRYPTION_KEY, sync: false}
+      - {key: PLATFORM_CONTACT_EMAIL, sync: false}
+      - {key: PLATFORM_CONTACT_PHONE, sync: false}
+      - {key: PLATFORM_WHATSAPP, sync: false}

@@ -12,7 +12,7 @@ type Key = keyof typeof TITLES;
 export function PlatformLegal({ page }: { page: Key }) {
   const { data, error, loading } = useData<Row>(`public/platform/pages/${page}/`);
   const platform = useData<Row>("public/platform/");
-  const name = platform.data?.name ?? "HospitalityHub";
+  const name = platform.data?.name ?? "NTSHOTEL";
 
   useEffect(() => {
     setPage({ title: `${TITLES[page]} · ${name}`, description: data?.body });

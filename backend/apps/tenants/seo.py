@@ -11,7 +11,7 @@ from apps.rooms.models import Room
 
 from .models import PlatformPage, Tenant
 
-PRIVATE = ["/app", "/account", "/login", "/activate", "/forgot-password", "/reset-password", "/q/",
+PRIVATE = ["/app$", "/app/", "/account", "/login", "/activate", "/forgot-password", "/reset-password", "/q/",
            "/hotels/*/my-bookings", "/hotels/*/payment/", "/hotels/*/dashboard"]
 HOTEL_PAGES = ["", "/rooms", "/about", "/gallery", "/faq", "/contact"]
 NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'

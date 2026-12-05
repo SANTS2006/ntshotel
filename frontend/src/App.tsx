@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ResourcePage } from "./components/ResourcePage";
@@ -8,20 +8,26 @@ import { markPrivate } from "./lib/seo";
 import { RESOURCES } from "./modules";
 import { Account } from "./pages/Account";
 import { Activate, ChangePassword, ForgotPassword, Login, ResetPassword } from "./pages/Auth";
-import { Dashboard } from "./pages/Dashboard";
-import { Reports, Shifts } from "./pages/Office";
 import { HotelSite, MyBookings, PaymentReturn, QrPortal } from "./pages/Public";
-import { AuditLog } from "./pages/AuditLog";
 import { GuestPrivacy } from "./pages/GuestPrivacy";
-import { Groups } from "./pages/Groups";
 import { PlatformLegal, PlatformPagesEditor } from "./pages/PlatformPages";
-import { Reservations } from "./pages/Reservations";
-import { MyWork } from "./pages/MyWork";
-import { Settings } from "./pages/Settings";
 import { About, Contact, Faq, Gallery, HotelShell, Policy, RoomDetail, Rooms } from "./pages/HotelPages";
 import { Platform } from "./pages/Platform";
-import { Website } from "./pages/Website";
-import { Withdrawals } from "./pages/Withdrawals";
+
+/** Staff screens are downloaded when first opened, so that public visitors do not wait for them. */
+function page<M extends Record<K, ComponentType>, K extends string>(load: () => Promise<M>, name: K) {
+  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType })));
+}
+const Dashboard = page(() => import("./pages/Dashboard"), "Dashboard");
+const Reports = page(() => import("./pages/Office"), "Reports");
+const Shifts = page(() => import("./pages/Office"), "Shifts");
+const AuditLog = page(() => import("./pages/AuditLog"), "AuditLog");
+const Groups = page(() => import("./pages/Groups"), "Groups");
+const Reservations = page(() => import("./pages/Reservations"), "Reservations");
+const MyWork = page(() => import("./pages/MyWork"), "MyWork");
+const Settings = page(() => import("./pages/Settings"), "Settings");
+const Website = page(() => import("./pages/Website"), "Website");
+const Withdrawals = page(() => import("./pages/Withdrawals"), "Withdrawals");
 
 /** Signed-in staff and platform administrators only. Guests belong on their hotel's pages. */
 function StaffOnly() {

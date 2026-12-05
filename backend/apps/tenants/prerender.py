@@ -54,7 +54,7 @@ def render(path, *, title, body, description="", image="", data=None, status=200
         page = index.read_text(encoding="utf-8")
     except OSError:
         return HttpResponse("The front end has not been built.", status=503, content_type="text/plain")
-    url, picture = _base() + path, _absolute(image)
+    url, picture = _base() + path, _absolute(image or "/og-image.png")
     summary = " ".join(str(description or "").split())[:160]
     tags = [("name", "description", summary), ("property", "og:title", title),
             ("property", "og:description", summary), ("property", "og:type", "website"), ("property", "og:url", url),
@@ -63,6 +63,8 @@ def render(path, *, title, body, description="", image="", data=None, status=200
             ("name", "twitter:title", title), ("name", "twitter:description", summary),
             ("name", "twitter:image", picture),
             ("name", "robots", "index, follow" if status == 200 else "noindex")]
+    if path == "/" and settings.GOOGLE_SITE_VERIFICATION:
+        tags.append(("name", "google-site-verification", settings.GOOGLE_SITE_VERIFICATION))
     head = "".join(f'<meta {kind}="{name}" content="{escape(value)}">' for kind, name, value in tags)
     head += f'<link rel="canonical" href="{escape(url)}">'
     if data:
@@ -92,8 +94,14 @@ def platform_home(request):
     body = (f"<h1>Run your hotel or hostel from one system</h1>{_p(text)}{_p(settings.PLATFORM_PRICING_TEXT)}"
             f"{_list(contact)}<p>{_link('/privacy', 'Privacy policy')} {_link('/terms', 'Terms of service')}</p>")
     return render("/", title=f"{name}: hotel and hostel management software", description=text, body=body,
-                  data={"@type": "SoftwareApplication", "name": name, "applicationCategory": "BusinessApplication",
-                        "operatingSystem": "Web"})
+                  data={"@graph": [
+                      {"@type": "Organization", "@id": f"{_base()}/#organization", "name": name, "url": f"{_base()}/",
+                       "logo": f"{_base()}/logo.png"},
+                      {"@type": "WebSite", "name": name, "url": f"{_base()}/",
+                       "publisher": {"@id": f"{_base()}/#organization"}},
+                      {"@type": "SoftwareApplication", "name": name, "applicationCategory": "BusinessApplication",
+                       "operatingSystem": "Web", "description": text, "image": f"{_base()}/og-image.png"},
+                  ]})
 
 
 @require_safe

@@ -29,7 +29,7 @@ def _error(code, detail, status=400):
 
 
 def _email(user, subject, body):
-    name = user.tenant.name if user.tenant_id else "HospitalityHub"
+    name = user.tenant.name if user.tenant_id else settings.PLATFORM_NAME
     html = (f'<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto">'
             f"<h2>{escape(name)}</h2><p>Hello {escape(user.full_name or user.email)},</p>{body}</div>")
     send_email(user.email, f"{name}: {subject}", html, sender_name=name)

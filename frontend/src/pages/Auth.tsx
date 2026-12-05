@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { Hotel } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { BrandLogo } from "../components/Brand";
 import { ApiError, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Form, Notice } from "../components/ui";
@@ -11,7 +11,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card w-full max-w-sm p-6">
-        <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><Hotel className="size-5 text-brand" /> {title}</h1>
+        <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><BrandLogo className="size-10" /> {title}</h1>
         {children}
       </motion.div>
     </div>

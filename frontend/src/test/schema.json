@@ -1,7 +1,7 @@
 {
     "openapi": "3.0.3",
     "info": {
-        "title": "Hospitality SaaS API",
+        "title": "NTSHOTEL API",
         "version": "1.0.0",
         "description": "Send `Authorization: Bearer <access token>`. Errors are returned as `{\"error\": {\"code\": ..., \"detail\": ...}}`; records of another hotel answer 404."
     },

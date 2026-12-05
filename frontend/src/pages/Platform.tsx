@@ -2,6 +2,7 @@
 import { BedDouble, CalendarCheck, CreditCard, Globe, MessageCircle, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { BrandLogo } from "../components/Brand";
 import type { Row } from "../lib/api";
 import { useData } from "../components/ui";
 import { setPage } from "../lib/seo";
@@ -57,12 +58,13 @@ export function WhatsAppButton({ number }: { number?: string }) {
 
 export function Platform() {
   const { data } = useData<Row>("public/platform/");
-  const name = data?.name ?? "HospitalityHub";
+  const name = data?.name ?? "NTSHOTEL";
 
   useEffect(() => {
     setPage({
       title: `${name}: hotel and hostel management software`,
       description: "Reservations, front desk, payments, restaurant, housekeeping, staff and a booking website for each hotel and hostel.",
+      image: "/og-image.png",
       jsonLd: { "@type": "SoftwareApplication", name, applicationCategory: "BusinessApplication", operatingSystem: "Web" },
     });
   }, [name]);
@@ -87,7 +89,7 @@ export function Platform() {
   return (
     <>
       <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3">
-        <a href="#top" className="font-semibold">{name}</a>
+        <a href="#top" className="flex items-center gap-2 font-semibold"><BrandLogo />{name}</a>
         <HiddenDoor />
         <nav aria-label="Main" className="flex gap-3 text-sm">
           {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 hover:text-slate-900 max-sm:hidden">{l}</a>)}
@@ -97,6 +99,7 @@ export function Platform() {
       <main id="top">
         <div className="bg-slate-900 text-white">
           <div className="mx-auto max-w-5xl px-4 py-20">
+            <img src="/logo.png" alt={`${name} logo`} width={512} height={512} className="mb-6 size-28 rounded-2xl bg-white p-2" />
             <h1 className="max-w-2xl text-3xl font-bold md:text-5xl">Run your hotel or hostel from one system</h1>
             <p className="mt-3 max-w-xl text-slate-300">Bookings, front desk, payments, housekeeping, staff and a website where guests book directly.</p>
             <a href="#contact" className="mt-6 inline-block rounded-lg bg-brand px-4 py-2 font-medium">Talk to us</a>

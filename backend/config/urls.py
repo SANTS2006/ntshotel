@@ -1,9 +1,10 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.core import web
 from apps.tenants import prerender, seo
 
 from . import apidocs  # noqa: F401  (OpenAPI descriptions)
@@ -52,3 +53,6 @@ urlpatterns = [
 
 if settings.DEBUG:  # local uploads only; production uses Cloudinary or the web server
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# last: the app's own addresses. API, files and the Django admin are left out so that they keep their own 404s.
+urlpatterns.append(re_path(r"^(?!api/|ws/|static/|media/|django-admin|sitemaps/)(?P<path>.*)$", web.spa))
