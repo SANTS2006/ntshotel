@@ -674,6 +674,69 @@
                 }
             }
         },
+        "/api/v1/auth/me/avatar/": {
+            "post": {
+                "operationId": "v1_auth_me_avatar_create",
+                "description": "The signed-in person's own picture: POST a file as `avatar` to set it, DELETE to remove it.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AvatarInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AvatarInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AvatarInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AvatarInput"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1_auth_me_avatar_destroy",
+                "description": "The signed-in person's own picture: POST a file as `avatar` to set it, DELETE to remove it.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/mfa/disable/": {
             "post": {
                 "operationId": "v1_auth_mfa_disable_create",
@@ -17360,27 +17423,23 @@
                     },
                     "quality": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "punctuality": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "teamwork": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "guest_service": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "overall": {
                         "type": "number",
@@ -17552,9 +17611,8 @@
                     },
                     "useful_life_months": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 2147483647,
+                        "minimum": 0
                     },
                     "book_value": {
                         "type": "string",
@@ -17744,6 +17802,18 @@
                     "currency",
                     "rooms",
                     "shared_rooms"
+                ]
+            },
+            "AvatarInput": {
+                "type": "object",
+                "properties": {
+                    "avatar": {
+                        "type": "string",
+                        "format": "uri"
+                    }
+                },
+                "required": [
+                    "avatar"
                 ]
             },
             "Backup": {
@@ -19189,9 +19259,8 @@
                     },
                     "guests": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 2147483647,
+                        "minimum": 0
                     },
                     "amount": {
                         "type": "string",
@@ -20010,6 +20079,11 @@
                         "type": "string",
                         "maxLength": 200
                     },
+                    "avatar": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "email": {
                         "oneOf": [
                             {
@@ -20058,6 +20132,7 @@
                     }
                 },
                 "required": [
+                    "avatar",
                     "full_name",
                     "id"
                 ]
@@ -20182,9 +20257,8 @@
                     },
                     "sort_order": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "created_at": {
                         "type": "string",
@@ -20499,9 +20573,8 @@
                     },
                     "expected_guests": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 2147483647,
+                        "minimum": 0
                     },
                     "venue": {
                         "type": "string",
@@ -21548,9 +21621,8 @@
                     },
                     "quantity": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "unit_price": {
                         "type": "string",
@@ -21655,9 +21727,8 @@
                     },
                     "min_nights": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "price": {
                         "type": "string",
@@ -21696,9 +21767,8 @@
                     },
                     "quantity": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     }
                 },
                 "required": [
@@ -23802,6 +23872,11 @@
                         "type": "string",
                         "maxLength": 200
                     },
+                    "avatar": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "email": {
                         "oneOf": [
                             {
@@ -24117,9 +24192,8 @@
                     },
                     "min_nights": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "price": {
                         "type": "string",
@@ -24203,9 +24277,8 @@
                     },
                     "min_nights": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "min_amount": {
                         "type": "string",
@@ -24221,9 +24294,8 @@
                     },
                     "usage_limit": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
+                        "maximum": 2147483647,
                         "minimum": 0,
-                        "format": "int64",
                         "nullable": true
                     },
                     "show_on_website": {
@@ -24319,22 +24391,19 @@
                     },
                     "min_nights": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "min_occupancy_percent": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
+                        "maximum": 32767,
                         "minimum": 0,
-                        "format": "int64",
                         "nullable": true
                     },
                     "priority": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": -9223372036854775808,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": -32768
                     },
                     "is_active": {
                         "type": "boolean"
@@ -24428,21 +24497,18 @@
                     },
                     "max_adults": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "max_children": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "beds_count": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "bed_configuration": {
                         "type": "string",
@@ -24543,9 +24609,8 @@
                     },
                     "max_occupancy": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "is_active": {
                         "type": "boolean"
@@ -24605,6 +24670,11 @@
                     "full_name": {
                         "type": "string",
                         "maxLength": 200
+                    },
+                    "avatar": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
                     },
                     "phone": {
                         "type": "string",
@@ -24805,9 +24875,8 @@
                     },
                     "capacity": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 2147483647,
+                        "minimum": 0
                     },
                     "price_per_day": {
                         "type": "string",
@@ -25053,15 +25122,13 @@
                     },
                     "year": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "month": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "status": {
                         "$ref": "#/components/schemas/PeriodStatusEnum"
@@ -25288,9 +25355,8 @@
                     },
                     "min_nights": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "min_amount": {
                         "type": "string",
@@ -25306,9 +25372,8 @@
                     },
                     "usage_limit": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
+                        "maximum": 2147483647,
                         "minimum": 0,
-                        "format": "int64",
                         "nullable": true
                     },
                     "show_on_website": {
@@ -26038,22 +26103,19 @@
                     },
                     "min_nights": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "min_occupancy_percent": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
+                        "maximum": 32767,
                         "minimum": 0,
-                        "format": "int64",
                         "nullable": true
                     },
                     "priority": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": -9223372036854775808,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": -32768
                     },
                     "is_active": {
                         "type": "boolean"
@@ -26496,6 +26558,11 @@
                         "type": "string",
                         "readOnly": true
                     },
+                    "guest_avatar": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "status": {
                         "allOf": [
                             {
@@ -26648,6 +26715,7 @@
                     "discount_amount",
                     "group",
                     "guest",
+                    "guest_avatar",
                     "guest_name",
                     "hold_expires_at",
                     "id",
@@ -27025,9 +27093,8 @@
                     },
                     "report_count": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 2147483647,
+                        "minimum": 0
                     },
                     "created_at": {
                         "type": "string",
@@ -27197,21 +27264,18 @@
                     },
                     "max_adults": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "max_children": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "beds_count": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "bed_configuration": {
                         "type": "string",
@@ -27335,9 +27399,8 @@
                     },
                     "max_occupancy": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "is_active": {
                         "type": "boolean"
@@ -27367,9 +27430,8 @@
                     },
                     "sort_order": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     }
                 },
                 "required": [
@@ -27952,9 +28014,8 @@
                     },
                     "quantity": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 32767,
+                        "minimum": 0
                     },
                     "unit_price": {
                         "type": "string",
@@ -28649,6 +28710,11 @@
                         "type": "string",
                         "maxLength": 200
                     },
+                    "avatar": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
                     "phone": {
                         "type": "string",
                         "maxLength": 30
@@ -28684,6 +28750,7 @@
                     }
                 },
                 "required": [
+                    "avatar",
                     "email",
                     "id",
                     "role",
@@ -29483,9 +29550,8 @@
                     },
                     "capacity": {
                         "type": "integer",
-                        "maximum": 9223372036854775807,
-                        "minimum": 0,
-                        "format": "int64"
+                        "maximum": 2147483647,
+                        "minimum": 0
                     },
                     "price_per_day": {
                         "type": "string",

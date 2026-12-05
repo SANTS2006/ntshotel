@@ -161,7 +161,7 @@ function ReservationDetail({ id, onChange }: { id: string; onChange: () => void 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Avatar name={r.guest_name} className="size-11 !text-sm" />
+        <Avatar name={r.guest_name} src={r.guest_avatar} className="size-11 !text-sm" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{r.guest_name}</p>
           <p className="text-sm text-slate-500">{r.check_in} to {r.check_out} · {r.nights} night(s)</p>

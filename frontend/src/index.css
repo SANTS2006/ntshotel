@@ -1,20 +1,57 @@
-/* NTSHOTEL design system: midnight navy, cool grey, refined teal and a little champagne gold. */
+/* NTSHOTEL design system: midnight navy, cool grey, refined teal and a little champagne gold.
+   Colours that change between light and dark are variables; navy panels look the same in both. */
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --brand: #0f766e; /* the action colour; each hotel's public site replaces it with its own */
+  --ink: #101b2d;
+  --ink-700: #1b2a44;
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --line: #e4e8ee;
+  --ivory: #f6f2ea;
+  --sand: #e9e2d4;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --ink: #eef2f8;
+  --ink-700: #d5ddea;
+  --canvas: #0a101c;
+  --surface: #131c2e;
+  --line: #27344d;
+  --ivory: #0f1726;
+  --sand: #2a3550;
+
+  /* the grey scales run the other way */
+  --color-slate-50: #19243a; --color-slate-100: #202c45; --color-slate-200: #2b3954; --color-slate-300: #3d4c6a;
+  --color-slate-400: #8391ab; --color-slate-500: #a1aec5; --color-slate-600: #bcc7da; --color-slate-700: #d3dbea;
+  --color-slate-800: #e5eaf3; --color-slate-900: #f3f5fa;
+  --color-stone-50: #19243a; --color-stone-100: #202c45; --color-stone-200: #2b3954; --color-stone-300: #3d4c6a;
+  --color-stone-400: #8391ab; --color-stone-500: #a1aec5; --color-stone-600: #bcc7da; --color-stone-700: #d3dbea;
+
+  /* status tints: dark backgrounds, light words */
+  --color-emerald-50: #0d2b25; --color-emerald-200: #1d5a49; --color-emerald-700: #5fd3a8; --color-emerald-800: #86e0bd; --color-emerald-900: #b4ecd5;
+  --color-rose-50: #32161f; --color-rose-200: #6d2b3c; --color-rose-700: #ff9dab; --color-rose-800: #ffb6c0; --color-rose-900: #ffd2d8;
+  --color-amber-50: #2e230c; --color-amber-200: #6a5018; --color-amber-700: #f0c25a; --color-amber-800: #f6d283; --color-amber-900: #fbe3ad;
+  --color-sky-50: #0e2538; --color-sky-200: #1d4c6e; --color-sky-700: #7cc8f5; --color-sky-800: #a2d8f8; --color-sky-900: #c8e8fb;
 }
 
 @theme inline {
   --color-brand: var(--brand);
-  --color-ink: #101b2d;
-  --color-ink-700: #1b2a44;
-  --color-canvas: #f5f7fa;
-  --color-line: #e4e8ee;
+  --color-surface: var(--surface);
+  --color-navy: #101b2d;
+  --color-ink: var(--ink);
+  --color-ink-700: var(--ink-700);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
   --color-accent: #159a91;
   --color-gold: #c6a46c;
-  --color-ivory: #f6f2ea;
-  --color-sand: #e9e2d4;
+  --color-ivory: var(--ivory);
+  --color-sand: var(--sand);
   --font-sans: "Inter", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, Roboto, sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --shadow-card: 0 1px 2px rgb(16 27 45 / 0.04), 0 1px 3px rgb(16 27 45 / 0.06);
@@ -37,17 +74,17 @@
 
 @layer components {
   .input {
-    @apply min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink shadow-[0_1px_1px_rgb(16_27_45/0.03)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 disabled:bg-slate-50 disabled:text-slate-500;
+    @apply min-h-10 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-ink shadow-[0_1px_1px_rgb(16_27_45/0.03)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand focus:ring-3 focus:ring-brand/15 disabled:bg-slate-50 disabled:text-slate-500;
   }
   .input:user-invalid { @apply border-rose-400 ring-rose-100; }
   select.input:not([multiple]) { @apply cursor-pointer pr-8; }
   input[type="file"].input { @apply py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm file:font-medium file:text-slate-700; }
 
-  .card { @apply rounded-2xl border border-line bg-white p-5 shadow-card; }
-  .panel { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .card { @apply rounded-2xl border border-line bg-surface p-5 shadow-card; }
+  .panel { @apply rounded-2xl border border-line bg-surface shadow-card; }
   .link { @apply font-medium text-brand underline-offset-4 hover:underline; }
   .eyebrow { @apply text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-slate-500; }
-  .section-title { @apply text-base font-semibold text-ink; }
+  .section-title { @apply text-base font-bold tracking-tight text-ink; }
   .display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }
 
   /* A table becomes one block per row on a phone; the column name travels with each value. */
@@ -56,10 +93,29 @@
     .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
     .data-table tr { padding: 0.75rem 1rem; }
     .data-table td { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 0.25rem 0 !important; text-align: right; }
-    .data-table td[data-label]::before { content: attr(data-label); flex: none; font-size: 0.75rem; font-weight: 500; color: #64748b; text-align: left; }
+    .data-table td[data-label]::before { content: attr(data-label); flex: none; font-size: 0.75rem; font-weight: 500; color: var(--color-slate-500); text-align: left; }
     .data-table td[data-actions] { justify-content: flex-end; padding-top: 0.5rem !important; }
   }
 }
+
+/* A white panel for the logo and for codes that cameras must read, in either theme. */
+.logo-chip, .qr { background: #fff; }
+.dark img[src="/logo-96.png"] { background: #fff; border-radius: 0.5rem; padding: 2px; }
+
+/* Navy panels are dark in both themes, so words on them keep their light greys. */
+.dark .bg-navy { --color-slate-300: oklch(86.9% 0.022 252.894); --color-slate-400: oklch(70.4% 0.04 256.788); }
+
+/* The brand colour is too deep to read as small text on a dark surface. */
+.dark .text-brand, .dark .link { color: color-mix(in oklab, var(--brand) 50%, white); }
+/* among !important rules an earlier layer wins, so this one has to sit in the base layer */
+@layer base { .dark .\!text-brand { color: color-mix(in oklab, var(--brand) 50%, white) !important; } }
+
+/* Waiting: a turning ring around the mark. */
+.loader-ring { border: 3px solid color-mix(in oklab, var(--color-accent) 18%, transparent); border-top-color: var(--color-accent); animation: loader-turn 0.9s linear infinite; }
+.loader-pulse { animation: loader-breathe 1.8s ease-in-out infinite; }
+.dark .logo-chip img.loader-pulse { background: transparent; padding: 0; }
+@keyframes loader-turn { to { transform: rotate(360deg); } }
+@keyframes loader-breathe { 50% { transform: scale(0.88); opacity: 0.75; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

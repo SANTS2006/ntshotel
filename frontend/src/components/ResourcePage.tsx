@@ -139,11 +139,11 @@ export function ResourcePage({ resource, embedded }: { resource: Resource; embed
     </Button>
   );
   const toggle = alternative && (
-    <div role="group" aria-label="Layout" className="flex rounded-lg border border-line bg-white p-0.5">
+    <div role="group" aria-label="Layout" className="flex rounded-lg border border-line bg-surface p-0.5">
       {[{ value: alternative, text: alternative === "board" ? "Board view" : "Card view", icon: alternative === "board" ? Columns3 : LayoutGrid },
         { value: "table", text: "Table view", icon: Rows3 }].map(({ value, text, icon: Icon }) => (
         <button key={value} type="button" title={text} aria-label={text} aria-pressed={shape === value} onClick={() => choose(value)}
-          className={`rounded-md p-2 ${shape === value ? "bg-ink text-white" : "text-slate-500 hover:text-ink"}`}><Icon className="size-4" /></button>
+          className={`rounded-md p-2 ${shape === value ? "bg-brand text-white" : "text-slate-500 hover:text-ink"}`}><Icon className="size-4" /></button>
       ))}
     </div>
   );

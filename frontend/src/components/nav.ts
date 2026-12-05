@@ -6,7 +6,7 @@ import {
   QrCode, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingCart, Sparkles, Star, Tag, Ticket, Truck, UserCog,
   UserRound, Users, UtensilsCrossed, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
-import type { Me } from "../lib/auth";
+import { isCustomer, type Me } from "../lib/auth";
 import { RESOURCES } from "../modules";
 
 export type NavItem = { to: string; label: string; icon: LucideIcon; group: string };
@@ -26,14 +26,29 @@ const ICONS: Record<string, LucideIcon> = {
 const GROUPS = ["Overview", "Front desk", "Guests", "Rooms", "Operations", "Restaurant", "Events", "Pricing", "Money", "Stock",
   "People", "Hotel", "Platform"];
 
+/** A guest's own area, for the hotel where their account was made. */
+const guestPages = (hotel: string): NavItem[] => [
+  { group: "Overview", to: "/app", label: "Dashboard", icon: LayoutDashboard },
+  { group: "My stays", to: "/app/my-bookings", label: "My bookings", icon: CalendarCheck },
+  { group: "My stays", to: "/app/my-receipts", label: "Receipts", icon: Receipt },
+  { group: "My stays", to: "/app/my-requests", label: "Problems and requests", icon: MessageSquare },
+  { group: "Hotel", to: `/hotels/${hotel}`, label: "Book a room", icon: BedDouble },
+  { group: "Account", to: "/account", label: "Profile and settings", icon: UserRound },
+];
+
+const grouped = (names: string[], all: NavItem[]) =>
+  names.map((group) => ({ group, items: all.filter((i) => i.group === group) })).filter((g) => g.items.length);
+
 /** Every screen there is for anyone, to tell "not for your role" apart from "no such page". */
 export function everyScreen(): string[] {
   const all = () => true;
-  return [{ is_platform_admin: false }, { is_platform_admin: true }]
+  const staff = [{ is_platform_admin: false }, { is_platform_admin: true }]
     .flatMap((who) => navigation(who as Me, all)).flatMap((g) => g.items.map((i) => i.to));
+  return [...staff, ...guestPages("").map((i) => i.to).filter((to) => to.startsWith("/app/"))];
 }
 
 export function navigation(me: Me | null, can: (...codes: string[]) => boolean): { group: string; items: NavItem[] }[] {
+  if (isCustomer(me)) return grouped(["Overview", "My stays", "Hotel", "Account"], guestPages(me!.tenant ?? ""));
   const platform = !!me?.is_platform_admin;
   const hotel = !platform;
   const wide = hotel && !me?.branch;
@@ -56,5 +71,5 @@ export function navigation(me: Me | null, can: (...codes: string[]) => boolean):
     .map((r) => ({ group: r.group, to: `/app/${r.slug}`, label: r.title, icon: ICONS[r.slug] ?? FileText }));
   const all: NavItem[] = [...pages.filter((p) => p.show), ...modules];
   const names = [...new Set([...GROUPS, ...all.map((i) => i.group)])];
-  return names.map((group) => ({ group, items: all.filter((i) => i.group === group) })).filter((g) => g.items.length);
+  return grouped(names, all);
 }

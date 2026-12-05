@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from apps.accounts.avatars import avatar_url
 from apps.core.fields import TenantPrimaryKeyField
 from apps.marketing.models import CorporateAccount
 from apps.rooms.models import Bed, Room
@@ -11,10 +12,14 @@ from .models import BookingActivity, Guest, Reservation, ReservationRoom
 
 class GuestSerializer(serializers.ModelSerializer):
     branch = TenantPrimaryKeyField(queryset=Branch.objects.all(), required=False)
+    avatar = serializers.SerializerMethodField()  # from the guest's own account, when they have one
+
+    def get_avatar(self, guest) -> str | None:
+        return avatar_url(guest.user) if guest.user_id else None
 
     class Meta:
         model = Guest
-        fields = ["id", "branch", "full_name", "email", "phone", "nationality", "id_type", "id_number", "address",
+        fields = ["id", "branch", "full_name", "avatar", "email", "phone", "nationality", "id_type", "id_number", "address",
                   "emergency_contact", "preferences", "notes", "is_vip"]
         read_only_fields = ["id"]
 
@@ -48,13 +53,18 @@ class ActivitySerializer(serializers.ModelSerializer):
 
 class ReservationSerializer(serializers.ModelSerializer):
     guest_name = serializers.CharField(source="guest.full_name", read_only=True)
+    guest_avatar = serializers.SerializerMethodField()
+
+    def get_guest_avatar(self, reservation) -> str | None:
+        guest = reservation.guest
+        return avatar_url(guest.user) if guest.user_id else None
     allocations = AllocationSerializer(many=True, read_only=True)
     nights = serializers.IntegerField(read_only=True)
     balance = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
 
     class Meta:
         model = Reservation
-        fields = ["id", "reference", "group", "branch", "guest", "guest_name", "status", "source", "check_in", "check_out", "nights",
+        fields = ["id", "reference", "group", "branch", "guest", "guest_name", "guest_avatar", "status", "source", "check_in", "check_out", "nights",
                   "adults", "children", "currency", "subtotal", "tax_amount", "discount_amount", "total", "amount_paid",
                   "package", "package_amount", "corporate_account", "cancellation_fee", "cancelled_at",
                   "balance", "hold_expires_at", "payment_option", "special_requests", "allocations", "created_at"]

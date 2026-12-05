@@ -93,6 +93,8 @@ def _send_reset(request, user):
         return  # an expired invitation is renewed by an administrator, not by a reset
     raw = PasswordResetToken.issue(user, settings.PASSWORD_RESET_TTL_MINUTES)
     link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw}"
+    if user.tenant_id:
+        link += f"&hotel={user.tenant.slug}"
     _email(user, "reset your password",
            f'<p><a href="{escape(link)}">Choose a new password</a></p>'
            f"<p>The link works once and expires in {settings.PASSWORD_RESET_TTL_MINUTES} minutes. "

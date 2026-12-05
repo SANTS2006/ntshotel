@@ -120,7 +120,7 @@ class MyBookingsView(APIView):
         if not request.user.is_customer:
             return Response({"error": {"code": "forbidden", "detail": "Customers only."}}, status=403)
         qs = Reservation.objects.filter(tenant=request.user.tenant, guest__user=request.user) \
-            .select_related("guest").prefetch_related("allocations__room", "allocations__bed").order_by("-created_at")
+            .select_related("guest__user").prefetch_related("allocations__room", "allocations__bed").order_by("-created_at")
         return Response(ReservationSerializer(qs, many=True).data)
 
 

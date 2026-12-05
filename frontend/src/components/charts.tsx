@@ -79,8 +79,8 @@ export function TrendChart({ title, points, unit = "" }: { title: string; points
                   <stop offset="1" stopColor="currentColor" stopOpacity="0" />
                 </linearGradient>
               </defs>
-              {[0, 80].map((y) => <line key={y} x1="0" x2="600" y1={y} y2={y} stroke="#eef1f5" vectorEffect="non-scaling-stroke" />)}
-              <line x1="0" x2="600" y1={g.zero} y2={g.zero} stroke="#cbd5e1" vectorEffect="non-scaling-stroke" />
+              {[0, 80].map((y) => <line key={y} x1="0" x2="600" y1={y} y2={y} className="stroke-slate-100" vectorEffect="non-scaling-stroke" />)}
+              <line x1="0" x2="600" y1={g.zero} y2={g.zero} className="stroke-slate-300" vectorEffect="non-scaling-stroke" />
               {values.length > 1 && <path d={g.area} fill={`url(#${gradient})`} />}
               <path d={g.line} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
             </svg>

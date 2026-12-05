@@ -27,10 +27,11 @@ services:
       - {key: CLOUDINARY_CLOUD_NAME, sync: false}
       - {key: CLOUDINARY_API_KEY, sync: false}
       - {key: CLOUDINARY_API_SECRET, sync: false}
-      - {key: MONIME_API_KEY, sync: false}
-      - {key: MONIME_SPACE_ID, sync: false}
-      - {key: MONIME_WEBHOOK_SECRET, sync: false}
-      - {key: GOOGLE_CLIENT_ID, sync: false}
+      # Optional, add later in the dashboard (Environment). Until then online payments and Google sign-in are off.
+      # - {key: MONIME_API_KEY, sync: false}
+      # - {key: MONIME_SPACE_ID, sync: false}
+      # - {key: MONIME_WEBHOOK_SECRET, sync: false}
+      # - {key: GOOGLE_CLIENT_ID, sync: false}
       - {key: R2_ACCOUNT_ID, sync: false}
       - {key: R2_ACCESS_KEY_ID, sync: false}
       - {key: R2_SECRET_ACCESS_KEY, sync: false}

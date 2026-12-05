@@ -16,6 +16,8 @@ from apps.core.permissions import PasswordChangeNotPending
 from apps.tenants.models import Tenant
 
 from . import cookies, sessions
+from .avatars import AvatarInput, avatar_url
+from .avatars import replace as replace_avatar
 from .models import InvitationToken, User
 from .security import notify_security_change, revoke_sessions, second_factor_error
 
@@ -241,7 +243,7 @@ class MeView(APIView):
         u = request.user
         return Response({
             "phone": u.phone, "mfa_enabled": u.mfa_enabled,
-            "id": str(u.id), "email": u.email, "full_name": u.full_name,
+            "id": str(u.id), "email": u.email, "full_name": u.full_name, "avatar": avatar_url(u),
             "tenant": u.tenant.slug if u.tenant_id else None,
             "branch": str(u.branch_id) if u.branch_id else None,
             "role": u.role.code if u.role_id else None,
@@ -252,3 +254,17 @@ class MeView(APIView):
             "must_change_password": u.must_change_password,
             "two_step_required": u.two_step_required,
         })
+
+
+class AvatarView(APIView):
+    """The signed-in person's own picture: POST a file as `avatar` to set it, DELETE to remove it."""
+
+    serializer_class = AvatarInput
+
+    def post(self, request):
+        s = AvatarInput(data=request.data)
+        s.is_valid(raise_exception=True)
+        return replace_avatar(request, s.validated_data["avatar"]) or MeView().get(request)
+
+    def delete(self, request):
+        return replace_avatar(request) or MeView().get(request)

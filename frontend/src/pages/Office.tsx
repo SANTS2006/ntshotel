@@ -90,7 +90,7 @@ export function Reports() {
             {list.loading && <Spinner />}
             {list.data?.map((r) => (
               <button key={r.report} type="button" aria-pressed={name === r.report} onClick={() => setName(r.report)}
-                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${name === r.report ? "bg-ink font-medium text-white" : "text-slate-600 hover:bg-slate-100 hover:text-ink"}`}>{r.title}</button>
+                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${name === r.report ? "bg-navy font-medium text-white" : "text-slate-600 hover:bg-slate-100 hover:text-ink"}`}>{r.title}</button>
             ))}
           </nav>
         </aside>

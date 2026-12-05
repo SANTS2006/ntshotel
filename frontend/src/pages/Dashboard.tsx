@@ -129,7 +129,7 @@ function Shortcuts() {
   return (
     <>
       {links.map(({ to, text, icon: Icon }) => (
-        <Link key={to} to={to} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition first:border-transparent first:bg-brand first:text-white hover:border-slate-400">
+        <Link key={to} to={to} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-surface px-3.5 text-sm font-medium text-slate-700 shadow-sm transition first:border-transparent first:bg-brand first:text-white hover:border-slate-400">
           <Icon className="size-4" aria-hidden="true" />{text}
         </Link>
       ))}

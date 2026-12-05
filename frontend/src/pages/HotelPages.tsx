@@ -6,6 +6,8 @@ import { post, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Form, Modal, Notice, Spinner, useData } from "../components/ui";
 import { setPage } from "../lib/seo";
+import { ProfileMenu } from "../components/ProfileMenu";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { WhatsAppButton } from "./Platform";
 
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -68,7 +70,7 @@ function Register({ slug, onDone }: { slug: string; onDone: () => void }) {
 
 export function HotelShell() {
   const { slug = "" } = useParams();
-  const { me, logout } = useAuth();
+  const { me } = useAuth();
   const hotel = useData<Row>(`public/hotels/${slug}/`);
   const [registering, setRegistering] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -98,15 +100,15 @@ export function HotelShell() {
             {pages.map(([path, text]) => <NavLink key={text} to={`${base}${path}`} end={path === ""} className={tab}>{text}</NavLink>)}
           </nav>
           <div className={`${menu ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-4 pb-4 text-sm lg:order-none lg:flex lg:w-auto lg:pb-0`}>
+            <ThemeToggle />
             {guest ? (
               <>
-                <Link className="link" to={`${base}/my-bookings`}>My bookings</Link>
-                <Link className="link" to="/account">Account</Link>
-                <Button variant="secondary" size="sm" onClick={logout}>Sign out</Button>
+                <Link className="link" to="/app">My space</Link>
+                <ProfileMenu />
               </>
             ) : (
               <>
-                <Link className="link" to={`/login?hotel=${slug}&next=${base}`}>Sign in</Link>
+                <Link className="link" to={`/login?hotel=${slug}`}>Sign in</Link>
                 <Button size="sm" className="uppercase tracking-[0.12em]" onClick={() => setRegistering(true)}>Register</Button>
               </>
             )}
@@ -116,7 +118,7 @@ export function HotelShell() {
       <main className="flex-1">
         <Outlet context={{ slug, hotel: h, guest } satisfies HotelContext} />
       </main>
-      <footer className="mt-16 bg-ink px-5 py-10 text-sm text-slate-400">
+      <footer className="mt-16 bg-navy px-5 py-10 text-sm text-slate-400">
         <div className="mx-auto max-w-6xl">
           <p className="text-sm font-medium uppercase tracking-[0.28em] text-white">{h.name}</p>
           <p className="mt-2">{[h.address, h.city, h.country].filter(Boolean).join(", ")}</p>
@@ -127,7 +129,7 @@ export function HotelShell() {
       </footer>
       <WhatsAppButton number={h.whatsapp_number} />
       <Modal title="Create your account" open={registering} onClose={() => setRegistering(false)}>
-        <Register slug={slug} onDone={() => (window.location.href = `/login?hotel=${slug}&next=${base}`)} />
+        <Register slug={slug} onDone={() => (window.location.href = `/login?hotel=${slug}`)} />
       </Modal>
     </div>
   );
@@ -268,7 +270,7 @@ export function Policy() {
 // ------------------------------------------------------------------ rooms
 function RoomCard({ room, base, currency }: { room: Row; base: string; currency: string }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-white">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-surface">
       {room.images[0]
         ? <div className="overflow-hidden"><img src={room.images[0].url} loading="lazy" alt={room.images[0].caption || `${room.category} room ${room.number}`} className="aspect-4/3 w-full object-cover transition duration-500 group-hover:scale-[1.03]" /></div>
         : <div aria-hidden="true" className="display flex aspect-4/3 w-full items-center justify-center bg-sand/60 text-2xl text-stone-400">{room.category}</div>}

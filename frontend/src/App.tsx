@@ -3,7 +3,8 @@ import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-r
 import { Layout } from "./components/Layout";
 import { ResourcePage } from "./components/ResourcePage";
 import { ConfirmHost, Spinner } from "./components/ui";
-import { useAuth } from "./lib/auth";
+import { isCustomer, useAuth } from "./lib/auth";
+import { Loader } from "./components/Loader";
 import { markPrivate } from "./lib/seo";
 import { RESOURCES } from "./modules";
 import { Account } from "./pages/Account";
@@ -27,18 +28,22 @@ const Reservations = page(() => import("./pages/Reservations"), "Reservations");
 const MyWork = page(() => import("./pages/MyWork"), "MyWork");
 const Settings = page(() => import("./pages/Settings"), "Settings");
 const Website = page(() => import("./pages/Website"), "Website");
+const GuestHome = page(() => import("./pages/GuestSpace"), "GuestHome");
+const GuestBookings = page(() => import("./pages/GuestSpace"), "GuestBookings");
+const GuestReceipts = page(() => import("./pages/GuestSpace"), "GuestReceipts");
+const GuestRequests = page(() => import("./pages/GuestSpace"), "GuestRequests");
 const Withdrawals = page(() => import("./pages/Withdrawals"), "Withdrawals");
 
-/** Signed-in staff and platform administrators only. Guests belong on their hotel's pages. */
-function StaffOnly() {
-  const { me, loading } = useAuth();
+/** Anyone signed in. Staff, platform administrators and guests each get their own screens inside. */
+function SignedIn() {
+  const { me, loading, exit } = useAuth();
   const { pathname, search } = useLocation();
-  if (loading) return <Spinner />;
+  if (loading) return <Loader text="Opening your workspace" />;
   // signing in again brings them back to the screen they were on
+  if (!me && exit) return <Navigate to={exit} replace />; // they have just signed out
   if (!me) return <Navigate to={pathname === "/app" ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   if (me.must_change_password) return <ChangePassword />;
   if (me.two_step_required && !me.mfa_enabled) return <Navigate to="/account" replace />;
-  if (!me.role && !me.is_platform_admin) return <Navigate to={`/hotels/${me.tenant}`} replace />;
   return <Outlet />;
 }
 
@@ -47,6 +52,11 @@ function Module() {
   const resource = RESOURCES.find((r) => r.slug === module);
   // key: each module gets fresh page/dialog state
   return resource ? <ResourcePage key={resource.slug} resource={resource} /> : <p>Page not found.</p>;
+}
+
+function Home() {
+  const { me } = useAuth();
+  return isCustomer(me) ? <GuestHome /> : <Dashboard />;
 }
 
 /** The link emailed to staff: {site}/dashboard */
@@ -85,9 +95,12 @@ export function App() {
       <Route path="/hotels/:slug/my-bookings" element={<MyBookings />} />
       <Route path="/hotels/:slug/payment/:reference" element={<PaymentReturn />} />
       <Route path="/q/:token" element={<QrPortal />} />
-      <Route path="/app" element={<StaffOnly />}>
+      <Route path="/app" element={<SignedIn />}>
         <Route element={<Layout />}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<Home />} />
+          <Route path="my-bookings" element={<GuestBookings />} />
+          <Route path="my-receipts" element={<GuestReceipts />} />
+          <Route path="my-requests" element={<GuestRequests />} />
           <Route path="reservations" element={<Reservations />} />
           <Route path="groups" element={<Groups />} />
           <Route path="privacy" element={<GuestPrivacy />} />

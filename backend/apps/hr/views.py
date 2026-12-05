@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.avatars import avatar_url
 from apps.accounts.models import Role, User
 from apps.audit_logs.service import log_action
 from apps.core.api import PERMS, call, error, valid
@@ -30,13 +31,17 @@ def hotel_staff(user):
 class StaffSerializer(serializers.ModelSerializer):
     role = serializers.CharField(source="role.code", read_only=True, default=None)  # the one they are acting in
     roles = serializers.SerializerMethodField()
+    avatar = serializers.SerializerMethodField()
+
+    def get_avatar(self, user) -> str | None:
+        return avatar_url(user)
 
     def get_roles(self, user) -> list[str]:
         return [r.code for r in user.assigned_roles()]
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "phone", "role", "roles", "branch", "is_active", "must_change_password", "mfa_enabled", "date_joined"]
+        fields = ["id", "email", "full_name", "avatar", "phone", "role", "roles", "branch", "is_active", "must_change_password", "mfa_enabled", "date_joined"]
 
 
 class StaffInput(serializers.Serializer):

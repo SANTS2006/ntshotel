@@ -33,7 +33,7 @@ def _err(exc):
 
 
 class GuestViewSet(TenantScopedViewSet):
-    base_queryset = Guest.objects.all().order_by("full_name")
+    base_queryset = Guest.objects.select_related("user").order_by("full_name")
     serializer_class = GuestSerializer
     permission_classes = PERMS
     required_permission = {"list": "reservations.view", "retrieve": "reservations.view", "*": "reservations.manage"}
@@ -56,7 +56,7 @@ class ReservationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixin
                            "*": "reservations.manage"}
 
     def get_queryset(self):
-        qs = Reservation.objects.select_related("guest").prefetch_related("allocations__room", "allocations__bed") \
+        qs = Reservation.objects.select_related("guest__user").prefetch_related("allocations__room", "allocations__bed") \
             .order_by("-created_at")
         qs = scope_queryset(qs, self.request.user)
         p = self.request.query_params

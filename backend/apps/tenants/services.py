@@ -59,7 +59,7 @@ def _send_invite_email(tenant, user, pwd, raw_token):
       <p>Hello {escape(user.full_name)}, an account was created for you on <b>{escape(settings.PLATFORM_NAME)}</b>.</p>
       <p>Website: <a href="{site}">{site}</a><br>Dashboard: <a href="{site}/dashboard">{site}/dashboard</a></p>
       <p>Email: <b>{escape(user.email)}</b><br>Temporary password: <b>{escape(pwd)}</b></p>
-      <p><a href="{base}/activate?token={raw_token}">Activate your account</a>
+      <p><a href="{base}/activate?token={raw_token}&amp;hotel={tenant.slug}">Activate your account</a>
       (link expires in {settings.INVITATION_TTL_HOURS} hours and works once).</p>
       <p><b>Security:</b> you must change this password at first login. It expires in
       {settings.TEMP_PASSWORD_TTL_HOURS} hours. Never share it. Staff will never ask for it.</p>

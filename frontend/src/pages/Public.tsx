@@ -1,12 +1,11 @@
 /** Pages for guests: hotel website, registration, booking, own bookings, payment return and the QR portal. */
 import { ArrowRight, MapPin, Phone, Star } from "lucide-react";
 import { lazy, Suspense, useState, type FormEvent } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { api, download, post, rows, type Row } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { post, rows, type Row } from "../lib/api";
+import { isCustomer, useAuth } from "../lib/auth";
 import { BrandLogo } from "../components/Brand";
-import { ChangeBooking } from "../components/ChangeBooking";
-import { Badge, Button, ErrorNote, Form, Modal, Notice, Spinner, Table, buttonClass, useData } from "../components/ui";
+import { Badge, Button, ErrorNote, Form, Modal, Notice, Spinner, buttonClass, useData } from "../components/ui";
 import { bookable, BookingForm, Section, useHotel, usePageInfo } from "./HotelPages";
 
 const Hero3D = lazy(() => import("../components/Hero3D"));
@@ -24,7 +23,7 @@ function SearchBar({ rooms, onSearch }: { rooms: Row[]; onSearch: (search: Row) 
   const control = "mt-1 block w-full bg-transparent text-sm font-medium normal-case tracking-normal text-ink outline-none focus-visible:outline-2";
   return (
     <form onSubmit={send} aria-label="Check availability"
-      className="grid grid-cols-2 divide-sand overflow-hidden rounded-xl border border-sand bg-white shadow-float md:flex md:items-stretch md:divide-x">
+      className="grid grid-cols-2 divide-sand overflow-hidden rounded-xl border border-sand bg-surface shadow-float md:flex md:items-stretch md:divide-x">
       <label className={`${cell} md:flex-1`}>Arrival<input type="date" required className={control} value={v.check_in} onChange={set("check_in")} /></label>
       <label className={`${cell} md:flex-1`}>Departure<input type="date" required min={v.check_in} className={control} value={v.check_out} onChange={set("check_out")} /></label>
       <label className={`${cell} md:w-24`}>Adults<input type="number" placeholder="Enter your adults" required min={1} className={control} value={v.adults} onChange={set("adults")} /></label>
@@ -61,7 +60,7 @@ export function HotelSite() {
 
   return (
     <>
-      <div className={`relative isolate overflow-hidden ${picture ? "" : "bg-ink text-white"}`}>
+      <div className={`relative isolate overflow-hidden ${picture ? "" : "bg-navy text-white"}`}>
         {picture ? (
           <>
             <img src={picture.url} alt={picture.caption || `A room at ${h.name}`} className="absolute inset-0 -z-20 size-full object-cover" />
@@ -90,7 +89,7 @@ export function HotelSite() {
           {result.loading && <Spinner />}
           {result.data && !options.length && <p className="text-sm text-stone-600">Nothing is free for those dates.</p>}
           {options.map((o) => (
-            <div key={o.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand bg-white p-4">
+            <div key={o.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sand bg-surface p-4">
               <div>
                 <p className="display text-lg">{o.title}</p>
                 <p className="text-sm text-stone-500">{o.nights} night(s) · {result.data!.currency} {o.stay_price} before taxes</p>
@@ -105,7 +104,7 @@ export function HotelSite() {
         <Section eyebrow="Stay" title="Featured rooms">
           <div className="space-y-6">
             {rooms.data.slice(0, 3).map((r, i) => (
-              <article key={r.id} className="group grid overflow-hidden rounded-xl border border-sand bg-white md:grid-cols-2">
+              <article key={r.id} className="group grid overflow-hidden rounded-xl border border-sand bg-surface md:grid-cols-2">
                 {r.images[0]
                   ? <div className={`overflow-hidden ${i % 2 ? "md:order-last" : ""}`}><img src={r.images[0].url} loading="lazy" alt={r.images[0].caption || `${r.category} room ${r.number}`} className="aspect-4/3 size-full object-cover transition duration-700 group-hover:scale-[1.03]" /></div>
                   : <div aria-hidden="true" className={`display flex min-h-52 items-center justify-center bg-sand/60 text-3xl text-stone-400 ${i % 2 ? "md:order-last" : ""}`}>{r.category}</div>}
@@ -144,7 +143,7 @@ export function HotelSite() {
         <Section eyebrow="Save" title="Offers">
           <div className="grid gap-4 md:grid-cols-3">
             {offers.data.map((o) => (
-              <div key={o.code} className="rounded-xl border border-gold/50 bg-white p-6">
+              <div key={o.code} className="rounded-xl border border-gold/50 bg-surface p-6">
                 <h3 className="display text-xl">{o.name}</h3>
                 <p className="mt-1 text-sm text-stone-600">{o.description}</p>
                 <p className="mt-4 text-sm">Code <b className="rounded border border-dashed border-gold px-1.5 py-0.5 font-mono">{o.code}</b>: {o.kind === "percent" ? `${o.value}%` : `${h.currency} ${o.value}`} off, until {o.valid_to}</p>
@@ -204,112 +203,20 @@ function EventInquiry({ slug, venues }: { slug: string; venues: Row[] }) {
   );
 }
 
+/** The address in booking emails. A signed-in guest goes on to their own space. */
 export function MyBookings() {
   const { slug } = useParams();
   const { me, loading } = useAuth();
-  const bookings = useData<Row[]>(me ? "my/bookings/" : null);
-  const receipts = useData<Row[]>(me && !me.role ? "my/receipts/" : null);
-  const complaints = useData<Row[]>(me && !me.role ? "my/complaints/" : null);
-  const [complaint, setComplaint] = useState<Row | null>(null);
-  const [cancel, setCancel] = useState<{ booking: Row; quote: Row } | null>(null);
-  const [change, setChange] = useState<Row | null>(null);
-  const [review, setReview] = useState<Row | null>(null);
-  const [error, setError] = useState("");
-
   if (loading) return <Spinner />;
-  if (!me || me.role || me.is_platform_admin)
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-ivory p-4">
-        <div className="panel w-full max-w-md p-8 text-center">
-          <h1 className="display text-3xl">My bookings</h1>
-          <p className="mt-3 text-sm text-stone-600">Please <Link className="link" to={`/login?hotel=${slug}&next=/hotels/${slug}/my-bookings`}>sign in</Link> with your guest account.</p>
-          <p className="mt-6 text-sm"><Link className="link" to={`/hotels/${slug}`}>Back to the hotel</Link></p>
-        </div>
-      </main>
-    );
-
-  const attempt = (work: () => Promise<unknown>) => {
-    setError("");
-    work().catch((e) => setError(e.message));
-  };
-  const pay = (r: Row) => attempt(async () => {
-    const payment = await post(`my/bookings/${r.id}/pay/`);
-    window.location.href = payment.checkout_url;
-  });
-
+  if (isCustomer(me)) return <Navigate to="/app/my-bookings" replace />;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <p className="mb-2 text-sm"><Link className="link" to={`/hotels/${slug}`}>Back to the hotel</Link></p>
-      <h1 className="display mb-6 text-4xl">My bookings</h1>
-      <ErrorNote message={error || bookings.error} />
-      {bookings.loading ? <Spinner /> : (
-        <Table data={rows(bookings.data)} columns={[
-          { key: "reference" }, { key: "check_in" }, { key: "check_out" }, { key: "total" }, { key: "amount_paid", title: "Paid" },
-          { key: "status", render: (r) => <Badge value={r.status} /> },
-        ]} actions={(r) => (
-          <>
-            {["pending", "awaiting_payment", "partially_paid"].includes(r.status) && <Button onClick={() => pay(r)}>Pay online</Button>}
-            {["pending", "awaiting_payment", "confirmed", "partially_paid"].includes(r.status) && (
-              <Button variant="secondary" onClick={() => attempt(async () => {
-                const rules = await api(`my/bookings/${r.id}/change-quote/`);
-                if (!rules.allowed) throw new Error(rules.reason);
-                setChange({ ...r, ...rules });
-              })}>Change</Button>
-            )}
-            {["pending", "awaiting_payment", "confirmed", "partially_paid"].includes(r.status) && (
-              <Button variant="secondary" onClick={() => attempt(async () => setCancel({ booking: r, quote: await api(`my/bookings/${r.id}/cancel/`) }))}>Cancel</Button>
-            )}
-            {r.status === "checked_out" && <Button variant="secondary" onClick={() => setReview(r)}>Review</Button>}
-            <Button variant="secondary" onClick={() => attempt(() => download(`my/bookings/${r.id}/invoice/`, `invoice-${r.reference}.pdf`))}>Invoice</Button>
-            <Button variant="secondary" onClick={() => setComplaint(r)}>Report a problem</Button>
-          </>
-        )} />
-      )}
-      {!!receipts.data?.length && (
-        <section className="mt-8">
-          <h2 className="section-title mb-3">Receipts</h2>
-          <Table data={receipts.data} columns={[{ key: "number" }, { key: "booking" }, { key: "amount" }, { key: "currency" }, { key: "created_at", title: "Date" }]}
-            actions={(r) => <Button variant="secondary" onClick={() => attempt(() => download(`my/receipts/${r.id}/`, `${r.number}.pdf`))}>PDF</Button>} />
-        </section>
-      )}
-      {!!complaints.data?.length && (
-        <section className="mt-8">
-          <h2 className="section-title mb-3">Problems you reported</h2>
-          <Table data={complaints.data} columns={[{ key: "category" }, { key: "description" }, { key: "status" }, { key: "response" }]} />
-        </section>
-      )}
-      <Modal title="Report a problem" open={!!complaint} onClose={() => setComplaint(null)}>
-        {complaint && (
-          <Form submit="Send" fields={[
-            { name: "category", type: "select", required: true, options: ["room", "service", "staff", "billing", "noise", "other"] },
-            { name: "description", type: "textarea", required: true },
-          ]} onSubmit={(v) => post("my/complaints/", { ...v, reservation: complaint.id }).then(() => (setComplaint(null), complaints.reload()))} />
-        )}
-      </Modal>
-      <Modal title="Change booking" open={!!change} onClose={() => setChange(null)}>
-        {change && <ChangeBooking guest booking={change} onDone={() => (setChange(null), bookings.reload())} />}
-      </Modal>
-      <Modal title="Cancel booking" open={!!cancel} onClose={() => setCancel(null)}>
-        {cancel && (
-          <div className="space-y-3 text-sm">
-            <p>Cancellation fee: <b>{cancel.quote.currency} {cancel.quote.fee}</b>. Refundable from what you paid: <b>{cancel.quote.currency} {cancel.quote.refundable}</b>. Refunds are made by the hotel.</p>
-            <Button variant="danger" onClick={() => attempt(async () => {
-              await post(`my/bookings/${cancel.booking.id}/cancel/`);
-              setCancel(null);
-              bookings.reload();
-            })}>Yes, cancel {cancel.booking.reference}</Button>
-          </div>
-        )}
-      </Modal>
-      <Modal title="Review your stay" open={!!review} onClose={() => setReview(null)}>
-        {review && (
-          <Form submit="Send review" fields={[
-            ...["overall", "cleanliness", "staff", "facilities", "location"].map((name) => ({ name, type: "select" as const, options: ["1", "2", "3", "4", "5"], required: true })),
-            { name: "text", type: "textarea" as const },
-          ]} onSubmit={(v) => post("my/reviews/", { ...v, reservation: review.id }).then(() => setReview(null))} />
-        )}
-      </Modal>
-    </div>
+    <main className="flex min-h-screen items-center justify-center bg-ivory p-4">
+      <div className="panel w-full max-w-md p-8 text-center">
+        <h1 className="display text-3xl">My bookings</h1>
+        <p className="mt-3 text-sm text-stone-600">Please <Link className="link" to={`/login?hotel=${slug}&next=/hotels/${slug}/my-bookings`}>sign in</Link> with your guest account.</p>
+        <p className="mt-6 text-sm"><Link className="link" to={`/hotels/${slug}`}>Back to the hotel</Link></p>
+      </div>
+    </main>
   );
 }
 

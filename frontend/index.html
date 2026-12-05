@@ -11,10 +11,22 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script src="/theme.js"></script>
+    <style>
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #f5f7fa; }
+      .dark .boot { background: #0b1220; }
+      .boot > * { grid-area: 1 / 1; }
+      .boot img { object-fit: contain; background: #fff; border-radius: 999px; padding: 4px; }
+      .boot-ring { width: 88px; height: 88px; border-radius: 999px; border: 3px solid rgb(21 154 145 / 0.18); border-top-color: #159a91; animation: boot 0.9s linear infinite; }
+      @keyframes boot { to { transform: rotate(360deg); } }
+    </style>
     <title>NTSHOTEL: hotel and hostel management software</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- shown until the app has loaded; React replaces it -->
+      <div class="boot" role="status" aria-label="Loading"><span class="boot-ring"></span><img src="/logo-96.png" alt="" width="56" height="56" /></div>
+    </div>
     <noscript>NTSHOTEL needs JavaScript to sign in and book.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -3,6 +3,7 @@ import { ArrowRight, BedDouble, CalendarCheck, CreditCard, Globe, Mail, MessageC
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
+import { ThemeToggle } from "../components/ThemeToggle";
 import type { Row } from "../lib/api";
 import { useData } from "../components/ui";
 import { setPage } from "../lib/seo";
@@ -90,8 +91,8 @@ export function Platform() {
   );
 
   return (
-    <div className="bg-white">
-      <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
+    <div className="bg-surface">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
           <a href="#top" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.16em]"><BrandLogo />{name}</a>
           <HiddenDoor />
@@ -99,10 +100,11 @@ export function Platform() {
             {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 transition hover:text-ink max-sm:hidden">{l}</a>)}
             <a href="#contact" className="link sm:hidden">Contact</a>
           </nav>
+          <ThemeToggle className="ml-auto" />
         </div>
       </header>
       <main id="top">
-        <div className="relative overflow-hidden bg-ink text-white">
+        <div className="relative overflow-hidden bg-navy text-white">
           <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-[36rem] rounded-full border border-gold/20" />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-28">
             <div className="relative">
@@ -114,7 +116,7 @@ export function Platform() {
                 <a href="#features" className="inline-flex min-h-12 items-center rounded-lg border border-white/25 px-6 text-sm font-medium transition hover:bg-white/10">See what it does</a>
               </div>
             </div>
-            <div className="relative mx-auto w-full max-w-sm rounded-[2rem] bg-white p-8 shadow-float max-lg:hidden">
+            <div className="relative mx-auto w-full max-w-sm rounded-[2rem] logo-chip p-8 shadow-float max-lg:hidden">
               <img src="/logo.png" alt={`${name} logo`} width={512} height={512} className="w-full" />
             </div>
           </div>
@@ -146,7 +148,7 @@ export function Platform() {
           </div>
         ), "bg-canvas")}
       </main>
-      <footer className="bg-ink px-5 py-10 text-center text-sm text-slate-400">
+      <footer className="bg-navy px-5 py-10 text-center text-sm text-slate-400">
         {name} · <a className="underline hover:text-white" href="/privacy">Privacy policy</a> · <a className="underline hover:text-white" href="/terms">Terms of service</a>
       </footer>
       <WhatsAppButton number={data?.whatsapp} />

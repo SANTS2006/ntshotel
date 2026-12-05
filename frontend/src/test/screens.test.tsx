@@ -63,7 +63,7 @@ describe("sign-in", () => {
     await user.type(await screen.findByLabelText(/email/i), "s@x.test");
     await user.type(screen.getByLabelText(/password/i), "secret-value");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await screen.findByText("Sam Staff");
+    await screen.findAllByText("Sam Staff");
     expect(calls.find((c) => c.path === "auth/login/")!.body).toMatchObject({ email: "s@x.test", tenant: "" });
   });
 
@@ -219,7 +219,7 @@ describe("account security", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.type(await screen.findByLabelText(/authenticator code/i), "123456");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await screen.findByText("Sam Staff");
+    await screen.findAllByText("Sam Staff");
     expect(calls.filter((c) => c.path === "auth/login/").at(-1)!.body.otp).toBe("123456");
   });
 
@@ -361,7 +361,8 @@ describe("roles and sign-in", () => {
     open("/app");
     const user = userEvent.setup();
     expect(await screen.findByRole("link", { name: "Rooms" })).toBeTruthy();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Active role" }), "housekeeping_staff");
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: "Housekeeping Staff" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: "Rooms" })).toBeNull());
     expect(calls.find((c) => c.path === "auth/switch-role/")!.body).toEqual({ role: "housekeeping_staff" });
   });
@@ -398,5 +399,139 @@ describe("roles and sign-in", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.click(await screen.findByRole("button", { name: "Reef Hotel" }));
     expect(calls.filter((c) => c.path === "auth/login/").at(-1)!.body).toMatchObject({ tenant: "reef" });
+  });
+});
+
+describe("profile, guest space and appearance", () => {
+  const staff = me([], { role: "receptionist", role_name: "Receptionist", avatar: "/media/avatars/a.jpg" });
+  const guest = me([], { role: null, full_name: "Gina Guest", email: "g@x.test" });
+  const guestRoutes = {
+    ...shell,
+    "GET auth/me/": guest,
+    "GET public/hotels/demo/": { name: "Demo Hotel", currency: "SLE" },
+    "GET my/bookings/": [{ ...booking, status: "confirmed" }],
+    "GET my/receipts/": [],
+    "GET my/complaints/": [],
+  };
+
+  it("shows the picture, name, email and role in the profile menu and the sidebar", async () => {
+    fakeApi({ ...shell, "GET auth/me/": staff, "GET dashboard/": { cards: [] } });
+    open("/app");
+    await userEvent.click(await screen.findByRole("button", { name: "Account menu" }));
+    expect(screen.getAllByText("s@x.test").length).toBe(2); // sidebar and open menu
+    expect(screen.getAllByText("Receptionist").length).toBeGreaterThan(2);
+    expect(document.querySelectorAll('img[src="/media/avatars/a.jpg"]').length).toBe(3);
+    expect(screen.getByRole("link", { name: "Your account" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Switch role" })).toBeNull(); // only one role
+  });
+
+  it("says it is signing out until the server has answered", async () => {
+    let finish!: (r: Response) => void;
+    fakeApi({ ...shell, "GET auth/me/": staff, "GET dashboard/": { cards: [] }, "POST auth/logout/": () => new Promise<Response>((r) => (finish = r)) });
+    open("/app");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("alertdialog", { name: "Signing you out" })).toBeTruthy();
+    finish(respond(200, {}));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+  });
+
+  const hotelSite = {
+    "GET public/hotels/demo/": { name: "Demo Hotel", currency: "SLE" },
+    "GET public/hotels/demo/offers/": [], "GET public/hotels/demo/packages/": [], "GET public/hotels/demo/venues/": [],
+    "GET public/hotels/demo/reviews/": { summary: {}, reviews: [] }, "GET public/hotels/demo/rooms/": [],
+    "POST auth/logout/": {}, "POST auth/logout-all/": {},
+  };
+  const signOut = async () => {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+  };
+
+  it.each(["/app", "/account"])("lands a hotel user on their hotel's website after signing out from %s", async (from) => {
+    fakeApi({ ...shell, ...hotelSite, "GET auth/me/": staff, "GET dashboard/": { cards: [] }, "GET notifications/preferences/": { preferences: {}, categories: [], channels: [] } });
+    open(from);
+    await signOut();
+    expect(await screen.findByRole("heading", { level: 1, name: "Demo Hotel" })).toBeTruthy();
+  });
+
+  it("does the same when signing out everywhere", async () => {
+    fakeApi({ ...shell, ...hotelSite, "GET auth/me/": staff, "GET notifications/preferences/": { preferences: {}, categories: [], channels: [] } });
+    open("/account");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out everywhere" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Demo Hotel" })).toBeTruthy();
+  });
+
+  it("lands a platform administrator on the platform website", async () => {
+    fakeApi({ ...shell, "GET auth/me/": me([], { tenant: null, role: null, is_platform_admin: true }), "GET dashboard/": { cards: [] }, "POST auth/logout/": {} });
+    open("/app");
+    await signOut();
+    expect(await screen.findByRole("heading", { name: "Run your hotel or hostel from one system" })).toBeTruthy();
+  });
+
+  it.each([
+    ["/login?hotel=demo", "Visit the Demo Hotel website", "/hotels/demo"],
+    ["/reset-password?token=t&hotel=demo", "Visit the Demo Hotel website", "/hotels/demo"],
+    ["/login", "Visit the NTSHOTEL website", "/"],
+    ["/login?hotel=platform", "Visit the NTSHOTEL website", "/"],
+  ])("links the form at %s to the right website", async (path, name, href) => {
+    fakeApi({ "GET public/hotels/demo/": { name: "Demo Hotel" }, "GET auth/google/config/": { client_id: "" } });
+    render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>);
+    expect((await screen.findByRole("link", { name })).getAttribute("href")).toBe(href);
+  });
+
+  it("uploads and removes a profile picture", async () => {
+    const calls = fakeApi({
+      ...shell,
+      "GET auth/me/": me([], { role: "receptionist" }),
+      "GET notifications/preferences/": { preferences: {}, categories: [], channels: [] },
+      "POST auth/me/avatar/": me([], { role: "receptionist", avatar: "/media/avatars/new.jpg" }),
+      "DELETE auth/me/avatar/": me([], { role: "receptionist", avatar: null }),
+    });
+    open("/account");
+    const user = userEvent.setup();
+    await user.upload(await screen.findByLabelText("Choose a profile picture"), new File(["x"], "me.png", { type: "image/png" }));
+    expect(await screen.findByText("Picture saved.")).toBeTruthy();
+    expect(document.querySelector('img[src="/media/avatars/new.jpg"]')).toBeTruthy();
+    expect(calls.find((c) => c.path === "auth/me/avatar/")!.body.get("avatar").name).toBe("me.png");
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(await screen.findByRole("button", { name: "Remove picture" }));
+    expect(await screen.findByText("Picture removed.")).toBeTruthy();
+    expect(document.querySelector('img[src="/media/avatars/new.jpg"]')).toBeNull();
+  });
+
+  it("gives a guest their own space and nothing of the staff's", async () => {
+    const calls = fakeApi(guestRoutes);
+    open("/app");
+    expect(await screen.findByText("Welcome back, Gina")).toBeTruthy();
+    for (const name of ["My bookings", "Receipts", "Profile and settings"]) expect(screen.getAllByRole("link", { name: new RegExp(name) }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Rooms" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Reservations" })).toBeNull();
+    expect(await screen.findByText("BK-ABC")).toBeTruthy();
+    expect(calls.some((c) => c.path.startsWith("dashboard") || c.path.startsWith("reservations"))).toBe(false);
+  });
+
+  it("keeps a guest off staff screens and sends the emailed booking link to their space", async () => {
+    const calls = fakeApi(guestRoutes);
+    open("/app/reservations");
+    expect(await screen.findByText("This screen is not part of your current role.")).toBeTruthy();
+    expect(calls.some((c) => c.path.startsWith("reservations"))).toBe(false);
+    cleanup();
+    open("/hotels/demo/my-bookings");
+    expect(await screen.findByRole("heading", { name: "My bookings" })).toBeTruthy();
+    expect(await screen.findByText("BK-ABC")).toBeTruthy();
+  });
+
+  it("switches between light and dark and remembers it", async () => {
+    fakeApi({ ...shell, "GET auth/me/": staff, "GET dashboard/": { cards: [] } });
+    open("/app");
+    await userEvent.click(await screen.findByRole("button", { name: "Switch to dark mode" }));
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem("hh.theme")).toBe("dark");
+    await userEvent.click(screen.getByRole("button", { name: "Switch to light mode" }));
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });

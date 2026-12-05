@@ -413,3 +413,27 @@ header for visitor addresses must be confirmed after deploy. Free-plan limits ar
 
 **Limits:** switching applies to the account, so every signed-in device follows. In-app notifications reach the active
 role only. Table sort and filter work on the loaded page. Inter is not bundled (the system font is used).
+
+## Profile pictures, guest area, dark mode, loaders, Neon (2026-12-05)
+
+- Everyone can upload, change or remove their picture on the account page (`POST`/`DELETE /api/v1/auth/me/avatar/`).
+  It is cropped to a 512 px square JPEG (photo metadata is dropped) and stored through the configured image storage
+  (Cloudinary, or local disk without credentials). Shown in the top bar, sidebar, account page, staff and guest lists
+  and reservations.
+- Profile menu: name, email, role, role switching, your account, sign out. The same sits at the foot of the sidebar.
+- Guests have their own area at `/app`: dashboard, bookings, receipts, problems and requests, profile.
+  `/hotels/<slug>/my-bookings` (used in emails) leads there.
+- Light and dark mode: follows the device until chosen, remembered per browser (`public/theme.js`, `lib/theme.ts`).
+- Logo loaders for pages, tables and parts; a "Signing you out" screen while the server answers.
+- Neon: all migrations applied; the database holds no accounts yet. Create the first platform administrator with
+  `python manage.py create_platform_admin <email>`.
+
+**Limits:** local `db.sqlite3` was empty, so nothing was carried over. Dark mode was checked by eye on the main screens
+only, not every module. The local demo and the automated tests use throwaway SQLite databases on purpose, and the
+profile picture upload was not tried against the real Cloudinary account.
+
+## Sign-out destination and website links (2026-12-05)
+
+- Signing out lands on the website of the hotel signed out from (`/hotels/<slug>`); platform administrators land on `/`.
+  An expired session or a password change still goes to the sign-in form.
+- Every sign-in related form has a button to that website. Activation and reset emails now carry `hotel=<slug>`.

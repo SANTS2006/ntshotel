@@ -9,6 +9,7 @@ urlpatterns = [
     path("change-password/", views.ChangePasswordView.as_view()),
     path("activate/", views.ActivateView.as_view()),
     path("me/", views.MeView.as_view()),
+    path("me/avatar/", views.AvatarView.as_view()),
     path("switch-role/", views.SwitchRoleView.as_view()),
     path("logout-all/", security.LogoutAllView.as_view()),
     path("password-reset/", security.PasswordResetRequestView.as_view()),

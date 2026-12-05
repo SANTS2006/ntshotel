@@ -20,7 +20,7 @@ export function fakeApi(routes: Record<string, Reply>) {
     const key = `${call.method} ${call.path.split("?")[0]}`;
     if (!(key in routes)) return respond(404, { error: { detail: `no fake for ${key}` } });
     const reply = routes[key];
-    const value = typeof reply === "function" ? (reply as (c: Call) => unknown)(call) : reply;
+    const value = await (typeof reply === "function" ? (reply as (c: Call) => unknown)(call) : reply);
     return value instanceof Response ? value : respond(200, value);
   });
   return calls;
