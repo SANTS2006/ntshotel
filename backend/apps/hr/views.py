@@ -28,11 +28,15 @@ def hotel_staff(user):
 
 
 class StaffSerializer(serializers.ModelSerializer):
-    role = serializers.CharField(source="role.code", read_only=True, default=None)
+    role = serializers.CharField(source="role.code", read_only=True, default=None)  # the one they are acting in
+    roles = serializers.SerializerMethodField()
+
+    def get_roles(self, user) -> list[str]:
+        return [r.code for r in user.assigned_roles()]
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "phone", "role", "branch", "is_active", "must_change_password", "mfa_enabled", "date_joined"]
+        fields = ["id", "email", "full_name", "phone", "role", "roles", "branch", "is_active", "must_change_password", "mfa_enabled", "date_joined"]
 
 
 class StaffInput(serializers.Serializer):
@@ -40,6 +44,7 @@ class StaffInput(serializers.Serializer):
     full_name = serializers.CharField(max_length=200)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=30, default="")
     role = serializers.SlugField()
+    extra_roles = serializers.ListField(child=serializers.SlugField(), required=False, default=list, max_length=20)
     branch = TenantPrimaryKeyField(queryset=Branch.objects.all(), required=False, allow_null=True, default=None)
 
 
@@ -50,13 +55,17 @@ class StaffUpdate(serializers.Serializer):
     branch = TenantPrimaryKeyField(queryset=Branch.objects.all(), required=False, allow_null=True)
 
 
+class StaffRolesInput(serializers.Serializer):
+    roles = serializers.ListField(child=serializers.SlugField(), min_length=1, max_length=20)
+
+
 class StaffViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     serializer_class = StaffSerializer
     permission_classes = PERMS
     permission_map = {"*": ("staff.manage",)}
 
     def get_queryset(self):
-        return hotel_staff(self.request.user).select_related("role").order_by("full_name", "email")
+        return hotel_staff(self.request.user).select_related("role").prefetch_related("roles").order_by("full_name", "email")
 
     def _role(self, code):
         return get_object_or_404(Role, tenant_id=self.request.user.tenant_id, code=code)
@@ -67,7 +76,8 @@ class StaffViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         d = valid(request, StaffInput)
         branch = d["branch"] or request.user.branch
         return call(StaffSerializer, services.create_staff, status=201, actor=request.user, email=d["email"],
-                    full_name=d["full_name"], phone=d["phone"], role=self._role(d["role"]), branch=branch, request=request)
+                    full_name=d["full_name"], phone=d["phone"], role=self._role(d["role"]), branch=branch,
+                    extra_roles=[self._role(c) for c in dict.fromkeys(d["extra_roles"]) if c != d["role"]], request=request)
 
     def partial_update(self, request, pk=None):
         d = dict(valid(request, StaffUpdate))
@@ -76,6 +86,12 @@ class StaffViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         if "branch" not in request.data:
             d.pop("branch", None)
         return call(StaffSerializer, services.update_staff, self.get_object(), actor=request.user, request=request, **d)
+
+    @action(detail=True, methods=["post"], url_path="roles")
+    def set_roles(self, request, pk=None):
+        d = valid(request, StaffRolesInput)
+        return call(StaffSerializer, services.set_roles, self.get_object(), actor=request.user, request=request,
+                    roles=[self._role(c) for c in dict.fromkeys(d["roles"])])
 
     @action(detail=True, methods=["post"])
     def deactivate(self, request, pk=None):
@@ -140,7 +156,7 @@ class EmployeeViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.C
         return Response(rota.leave_balance(self.get_object(), timezone.localdate().year))
 
     def _check_role(self, target):
-        if not services.can_manage_role(self.request.user, target.role):
+        if not services.can_manage_person(self.request.user, target):
             raise PermissionDenied("You cannot manage this staff member.")
 
     def perform_update(self, serializer):

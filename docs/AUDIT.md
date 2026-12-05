@@ -21,7 +21,7 @@ Status: **Done**, **Part** (something is missing, named in the last column), **M
 | 7 | Group bookings | Done | Built 2026-12-05. No single group invoice (each room has its own); no group discount beyond a corporate rate |
 | 8 | Customer accounts | Part | Customers cannot edit address, emergency contact, identification, preferences or picture; no loyalty points or favourites |
 | 9 | Check-in and check-out | Part | No additional guests recorded at check-in; no check-in confirmation document |
-| 10 | Front desk | Part | No visual room status board |
+| 10 | Front desk | Part | Room board added (card view of Rooms, with each status) |
 | 11 | Housekeeping | Done | |
 | 12 | Maintenance | Done | Records are per room, not per asset |
 | 13 | Services, restaurant | Part | Services have no per-service tax or booking requirements |

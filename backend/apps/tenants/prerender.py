@@ -63,8 +63,6 @@ def render(path, *, title, body, description="", image="", data=None, status=200
             ("name", "twitter:title", title), ("name", "twitter:description", summary),
             ("name", "twitter:image", picture),
             ("name", "robots", "index, follow" if status == 200 else "noindex")]
-    if path == "/" and settings.GOOGLE_SITE_VERIFICATION:
-        tags.append(("name", "google-site-verification", settings.GOOGLE_SITE_VERIFICATION))
     head = "".join(f'<meta {kind}="{name}" content="{escape(value)}">' for kind, name, value in tags)
     head += f'<link rel="canonical" href="{escape(url)}">'
     if data:

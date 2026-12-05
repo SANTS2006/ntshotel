@@ -35,6 +35,11 @@ def can_manage_role(actor, role):
     return set(role.permissions or []) & SENSITIVE <= held
 
 
+def can_manage_person(actor, target):
+    """Every role they could switch into must be one the actor may manage, not only the active one."""
+    return all(can_manage_role(actor, role) for role in target.assigned_roles() or [None])
+
+
 def assignable(actor, role, branch):
     if role.tenant_id != actor.tenant_id or not can_manage_role(actor, role):
         raise BookingError("You cannot assign that role.")
@@ -47,17 +52,19 @@ def assignable(actor, role, branch):
 def _manageable(actor, target):
     if target.pk == actor.pk:
         raise BookingError("You cannot change your own account here.")
-    if not can_manage_role(actor, target.role):
+    if not can_manage_person(actor, target):
         raise BookingError("You cannot manage this staff member.")
 
 
 @transaction.atomic
-def create_staff(*, actor, email, full_name, role, branch=None, phone="", request=None):
-    assignable(actor, role, branch)
+def create_staff(*, actor, email, full_name, role, branch=None, phone="", extra_roles=(), request=None):
+    for each in (role, *extra_roles):
+        assignable(actor, each, branch)
     if User.objects.filter(tenant=actor.tenant, email__iexact=email).exists():
         raise BookingError("An account with this email already exists at this hotel.")
     user, _ = tenant_services.create_staff_user(tenant=actor.tenant, email=email, full_name=full_name, role=role,
                                                 branch=branch, phone=phone)
+    user.roles.set([role, *extra_roles])
     log_action("staff.created", request=request, user=actor, branch=branch, resource=user, new={"role": role.code})
     return user
 
@@ -73,8 +80,36 @@ def update_staff(target, *, actor, role=None, branch=..., full_name=None, phone=
     target.full_name = target.full_name if full_name is None else full_name
     target.phone = target.phone if phone is None else phone
     target.save(update_fields=["role", "branch", "full_name", "phone"])
+    if role is not None:
+        target.roles.set([role])  # naming one role replaces the whole list; set_roles keeps several
     log_action("staff.updated", request=request, user=actor, resource=target, previous=previous,
                new={"role": new_role.code, "branch": str(target.branch_id)})
+    return target
+
+
+@transaction.atomic
+def set_roles(target, *, actor, roles, request=None):
+    """Which roles a person may switch between. The active one stays active while it is still listed."""
+    held = target.assigned_roles()
+    kept = {r.pk for r in roles}
+    if target.pk == actor.pk:
+        # your own list may only grow, and only with roles that give nothing you cannot already do
+        mine = {p for r in held for p in (r.permissions or [])}
+        added = [r for r in roles if r.pk not in {h.pk for h in held}]
+        if any(h.pk not in kept for h in held) or any(set(r.permissions or []) - mine for r in added):
+            raise BookingError("On your own account you can only add roles that give you nothing new.")
+    else:
+        _manageable(actor, target)
+        added = roles
+    for role in added:
+        assignable(actor, role, target.branch)
+    previous = [r.code for r in held]
+    target.roles.set(roles)
+    if target.role_id not in kept:
+        target.role = roles[0]
+        target.save(update_fields=["role"])
+    log_action("staff.roles_changed", request=request, user=actor, resource=target,
+               previous={"roles": previous}, new={"roles": [r.code for r in roles]})
     return target
 
 
@@ -202,7 +237,7 @@ def cancel_leave(leave, *, user):
 def add_review(*, employee, actor, period_start, period_end, ratings, comments="", goals="", request=None):
     if employee.user_id == actor.pk:
         raise BookingError("You cannot review yourself.")
-    if not can_manage_role(actor, employee.user.role):
+    if not can_manage_person(actor, employee.user):
         raise BookingError("You cannot review this staff member.")
     if period_end < period_start or period_end > timezone.localdate():
         raise BookingError("Review a period that has already happened.")
@@ -221,7 +256,7 @@ def remove_review(review, *, actor, request=None):
     review = PerformanceReview.objects.select_for_update(of=("self",)).select_related("employee__user").get(pk=review.pk)
     if review.acknowledged_at:
         raise BookingError("An acknowledged review is kept as a record.")
-    if not can_manage_role(actor, review.employee.user.role) or review.employee.user_id == actor.pk:
+    if not can_manage_person(actor, review.employee.user) or review.employee.user_id == actor.pk:
         raise BookingError("You cannot change this review.")
     log_action("staff.review_removed", request=request, user=actor, resource=review,
                previous={"employee": str(review.employee_id), "overall": str(review.overall)})

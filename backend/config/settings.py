@@ -34,7 +34,6 @@ ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "te
 
 PLATFORM_NAME = env("PLATFORM_NAME", default="NTSHOTEL")
 FRONTEND_URL = _site_url("FRONTEND_URL", "http://localhost:5173")
-GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="")  # Search Console's meta tag value
 # where the built front end is, for the prerendered public pages
 FRONTEND_DIST = env("FRONTEND_DIST", default="") or str(BASE_DIR.parent / "frontend" / "dist")
 # Shown on the platform's public website. Empty values are left off the page.

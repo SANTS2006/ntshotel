@@ -8,6 +8,9 @@ export type Me = {
   tenant: string | null;
   branch: string | null;
   role: string | null;
+  role_name?: string | null;
+  /** every role they can switch between; only `role` grants anything */
+  roles?: { code: string; name: string }[];
   permissions: string[];
   is_platform_admin: boolean;
   must_change_password: boolean;
@@ -20,6 +23,8 @@ type Auth = {
   me: Me | null;
   loading: boolean;
   login(email: string, password: string, tenant: string, otp?: string): Promise<void>;
+  /** Act in another of your own roles. */
+  switchRole(code: string): Promise<void>;
   /** Drop the session in this browser without telling the server (it has already revoked it). */
   forget(): void;
   /** Read the signed-in account again after it changed. */
@@ -62,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(await api<Me>("auth/me/"));
   };
 
+  const switchRole = async (role: string) => setMe(await post<Me>("auth/switch-role/", { role }));
+
   const logout = async () => {
     await post("auth/logout/", {}, false).catch(() => {});
     forget();
@@ -76,6 +83,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isCustomer = me && !me.role && !me.is_platform_admin;
 
   return (
-    <Context.Provider value={{ me, loading, login, logout, forget, reload: load, adopt, can: isCustomer ? () => false : can }}>{children}</Context.Provider>
+    <Context.Provider value={{ me, loading, login, switchRole, logout, forget, reload: load, adopt, can: isCustomer ? () => false : can }}>{children}</Context.Provider>
   );
 }

@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { download, post, rows, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Badge, Button, ErrorNote, Form, Modal, Notice, PageHeader, Pager, Spinner, Table, label, useData, type Field } from "../components/ui";
+import { Badge, Button, ErrorNote, Form, Modal, Notice, PageHeader, Pager, Skeleton, Spinner, Stat, StatStrip, Table, label, useData, type Field } from "../components/ui";
 
 const KINDS = ["family", "corporate", "tour", "event", "conference", "party"];
 const METHODS = ["cash", "bank_transfer", "mobile_money", "card"];
@@ -44,7 +44,7 @@ function RoomPicker({ checkIn, checkOut, submit, onSubmit }: { checkIn: string; 
       <ErrorNote message={result.error || error} />
       {!options.length && <p className="text-sm text-slate-500">Nothing is free for those dates.</p>}
       {options.map((o) => (
-        <div key={o.key} className="card text-sm">
+        <div key={o.key} className="rounded-xl border border-line p-3.5 text-sm has-checked:border-brand has-checked:bg-brand/5">
           <label className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <input type="checkbox" checked={!!picks[o.key]} onChange={(e) => {
@@ -59,9 +59,9 @@ function RoomPicker({ checkIn, checkOut, submit, onSubmit }: { checkIn: string; 
           </label>
           {picks[o.key] && (
             <div className="mt-2 flex gap-2">
-              <input className="input" aria-label={`Guest in ${o.title}`} placeholder="Guest name (blank = organiser)"
+              <input className="input" aria-label={`Guest in ${o.title}`} placeholder="Enter your guest name (blank = organiser)"
                 value={picks[o.key].guest_name} onChange={(e) => change(o.key, { guest_name: e.target.value })} />
-              <input className="input !w-20" type="number" min={1} aria-label={`Adults in ${o.title}`}
+              <input className="input !w-20" type="number" placeholder="Enter your adults" min={1} aria-label={`Adults in ${o.title}`}
                 value={picks[o.key].adults} onChange={(e) => change(o.key, { adults: Number(e.target.value) })} />
             </div>
           )}
@@ -119,14 +119,11 @@ function GroupDetail({ id, onChange }: { id: string; onChange: () => void }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600">{label(g.kind)} · {g.organiser_name} · {g.check_in} to {g.check_out}</p>
-      <div className="grid grid-cols-3 gap-2 text-sm">
-        {[["Total", g.total], ["Paid", g.paid], ["Still owed", g.owed]].map(([title, value]) => (
-          <div key={title} className="rounded-lg bg-slate-50 p-2">
-            <p className="text-xs text-slate-500">{title}</p>
-            <p className="font-semibold">{g.currency} {value}</p>
-          </div>
-        ))}
-      </div>
+      <StatStrip>
+        <Stat title="Total" value={`${g.currency} ${g.total}`} />
+        <Stat title="Paid" value={`${g.currency} ${g.paid}`} />
+        <Stat strong title="Still owed" value={`${g.currency} ${g.owed}`} />
+      </StatStrip>
       {message && <Notice>{message}</Notice>}
       <ErrorNote message={failure} />
       <div className="flex flex-wrap gap-2">
@@ -148,7 +145,7 @@ function GroupDetail({ id, onChange }: { id: string; onChange: () => void }) {
           onSubmit={(picked) => run("add-rooms", { rooms: picked }, "Rooms added.")} />
       )}
       {panel === "cancel" && (
-        <div className="rounded-lg border border-rose-200 p-3">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
           <p className="mb-2 text-sm">Cancels every room not yet checked in. The hotel's cancellation fee applies to each.</p>
           <Form submit="Cancel these rooms" onSubmit={(v) => run("cancel", v, "Rooms cancelled.")} fields={[
             { name: "reason" },
@@ -157,7 +154,7 @@ function GroupDetail({ id, onChange }: { id: string; onChange: () => void }) {
         </div>
       )}
       {member && (
-        <div className="rounded-lg border p-3">
+        <div className="rounded-xl border border-line bg-canvas p-4">
           <p className="mb-2 text-sm">Who is in room {member.room}? Now: {member.guest_name}</p>
           <Form key={member.reservation} submit="Save guest" fields={[
             { name: "guest", type: "ref", endpoint: "guests/", caption: guestCaption, label: "Existing guest" },
@@ -186,11 +183,11 @@ export function Groups() {
 
   return (
     <>
-      <PageHeader title="Group bookings">
+      <PageHeader title="Group bookings" description="Several rooms under one organiser, paid and managed together.">
         {can("reservations.manage") && <Button onClick={() => setCreating(true)}><Plus className="size-4" /> New group</Button>}
       </PageHeader>
       <ErrorNote message={error} />
-      {loading ? <Spinner /> : (
+      {loading ? <Skeleton /> : (
         <>
           <Table data={rows(data)} onRow={setSelected} columns={[
             { key: "reference" }, { key: "name" }, { key: "organiser_name", title: "Organiser" },
@@ -202,7 +199,7 @@ export function Groups() {
       <Modal title="New group booking" open={creating} onClose={() => setCreating(false)}>
         <NewGroup onDone={() => (setCreating(false), reload())} />
       </Modal>
-      <Modal title={selected ? `${selected.name} (${selected.reference})` : ""} open={!!selected} onClose={() => setSelected(null)}>
+      <Modal side title={selected ? `${selected.name} (${selected.reference})` : ""} open={!!selected} onClose={() => setSelected(null)}>
         {selected && <GroupDetail id={selected.id} onChange={reload} />}
       </Modal>
     </>

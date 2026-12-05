@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { rows, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { ErrorNote, Modal, PageHeader, Pager, Spinner, Table, useData } from "../components/ui";
+import { ErrorNote, Modal, PageHeader, Pager, Skeleton, Table, useData } from "../components/ui";
 
 const FILTERS = [
   { name: "action", label: "Action contains", type: "text" },
@@ -42,20 +42,20 @@ export function AuditLog() {
   if (!platform && !can("audit.view")) return <p className="text-sm">You may not read the audit log.</p>;
   return (
     <>
-      <PageHeader title="Audit log" />
-      <div className="mb-3 flex flex-wrap gap-2">
+      <PageHeader title="Audit log" description="Who did what, and when. Nothing here can be edited." />
+      <div className="panel mb-4 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
         {FILTERS.map((f) => (
-          <label key={f.name} className="text-xs text-slate-500">
+          <label key={f.name} className="text-xs font-medium text-slate-500">
             {f.label}
-            <input className="input !w-44" type={f.type} value={filters[f.name] ?? ""}
+            <input className="input mt-1" type={f.type} placeholder={`Enter your ${f.name.replaceAll("_", " ")}`} value={filters[f.name] ?? ""}
               onChange={(e) => (setFilters({ ...filters, [f.name]: e.target.value }), setPage(1))} />
           </label>
         ))}
       </div>
       <ErrorNote message={error} />
-      {loading ? <Spinner /> : (
+      {loading ? <Skeleton /> : (
         <>
-          <Table data={rows(data)} onRow={setSelected} columns={[
+          <Table search={false} data={rows(data)} onRow={setSelected} columns={[
             { key: "created_at", title: "When" },
             { key: "action", render: (r) => words(r.action) },
             { key: "user" },
@@ -65,7 +65,7 @@ export function AuditLog() {
           <Pager data={data} page={page} setPage={setPage} />
         </>
       )}
-      <Modal title={selected ? words(selected.action) : ""} open={!!selected} onClose={() => setSelected(null)}>
+      <Modal side title={selected ? words(selected.action) : ""} open={!!selected} onClose={() => setSelected(null)}>
         {selected && (
           <div className="space-y-3 text-sm">
             <p>{new Date(selected.created_at).toLocaleString()} · {selected.user ?? "No signed-in user"}{selected.ip_address && ` · from ${selected.ip_address}`}</p>

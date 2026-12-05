@@ -53,12 +53,12 @@ export function GuestPrivacy() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Guest privacy" />
+      <PageHeader title="Guest privacy" description="Requests to remove details, copies of a guest's data and how long it is kept." />
       {message && <Notice>{message}</Notice>}
       <ErrorNote message={error || requests.error} />
 
       <section>
-        <h2 className="mb-2 font-semibold">Requests to remove details</h2>
+        <h2 className="section-title mb-3">Requests to remove details</h2>
         {requests.loading ? <Spinner /> : (
           <Table data={rows(requests.data)} onRow={(r) => r.status === "pending" && setSelected(r)} columns={[
             { key: "guest_name", title: "Guest" }, { key: "reason" }, { key: "decision_note", title: "Note" },
@@ -67,8 +67,9 @@ export function GuestPrivacy() {
         )}
       </section>
 
-      <section className="card p-4">
-        <h2 className="mb-2 font-semibold">A guest asked in person or by phone</h2>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section className="card">
+        <h2 className="section-title mb-3">A guest asked in person or by phone</h2>
         <Form submit="Record removal request" fields={[
           { name: "guest", type: "ref", endpoint: "guests/", required: true, caption: guestCaption },
           { name: "reason" },
@@ -78,14 +79,15 @@ export function GuestPrivacy() {
         }} />
       </section>
 
-      <section className="card p-4">
-        <h2 className="mb-2 font-semibold">Give a guest a copy of their data</h2>
+      <section className="card">
+        <h2 className="section-title mb-3">Give a guest a copy of their data</h2>
         <Form submit="Download" fields={[{ name: "guest", type: "ref", endpoint: "guests/", required: true, caption: guestCaption }]}
           onSubmit={(v) => download(`guests/${v.guest}/data/`, "guest-data.json")} />
       </section>
+      </div>
 
-      <section className="card space-y-1 p-4 text-sm">
-        <h2 className="font-semibold">Retention</h2>
+      <section className="card space-y-1 text-sm">
+        <h2 className="section-title">Retention</h2>
         {retention.data && (retention.data.months
           ? <p>Details of guests with no stay in the last {retention.data.months} months are removed each day. {retention.data.guests} guest(s) would be removed now.</p>
           : <p>Guest details are kept until someone asks. Set a retention period under Settings.</p>)}

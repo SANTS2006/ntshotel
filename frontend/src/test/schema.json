@@ -962,6 +962,52 @@
                 }
             }
         },
+        "/api/v1/auth/switch-role/": {
+            "post": {
+                "operationId": "v1_auth_switch_role_create",
+                "description": "Act in another of your own roles. Permissions follow the active role, on this and every other device.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SwitchRoleInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SwitchRoleInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SwitchRoleInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SwitchRoleInput"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/auth/verify-email/": {
             "post": {
                 "operationId": "v1_auth_verify_email_create",
@@ -15530,6 +15576,63 @@
                 }
             }
         },
+        "/api/v1/staff/{id}/roles/": {
+            "post": {
+                "operationId": "v1_staff_roles_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this user.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Staff"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Staff"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Staff"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Staff"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/stays/{id}/check-in/": {
             "post": {
                 "operationId": "v1_stays_check_in_create",
@@ -24511,6 +24614,13 @@
                         "type": "string",
                         "readOnly": true
                     },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
                     "branch": {
                         "type": "string",
                         "format": "uuid",
@@ -28547,6 +28657,13 @@
                         "type": "string",
                         "readOnly": true
                     },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "readOnly": true
+                    },
                     "branch": {
                         "type": "string",
                         "format": "uuid",
@@ -28569,7 +28686,8 @@
                 "required": [
                     "email",
                     "id",
-                    "role"
+                    "role",
+                    "roles"
                 ]
             },
             "StaffInput": {
@@ -28591,6 +28709,14 @@
                     "role": {
                         "type": "string",
                         "pattern": "^[-a-zA-Z0-9_]+$"
+                    },
+                    "extra_roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[-a-zA-Z0-9_]+$"
+                        },
+                        "maxItems": 20
                     },
                     "branch": {
                         "type": "string",
@@ -28826,6 +28952,18 @@
                 "required": [
                     "allocation",
                     "room"
+                ]
+            },
+            "SwitchRoleInput": {
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "type": "string",
+                        "pattern": "^[-a-zA-Z0-9_]+$"
+                    }
+                },
+                "required": [
+                    "role"
                 ]
             },
             "Tenant": {

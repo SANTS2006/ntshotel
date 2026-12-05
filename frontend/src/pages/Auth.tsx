@@ -4,16 +4,40 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
 import { ApiError, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Button, ErrorNote, Form, Notice } from "../components/ui";
+import { Button, ErrorNote, Form, Notice, useData } from "../components/ui";
 import { GoogleButton } from "../components/GoogleButton";
 
-function Shell({ title, children }: { title: string; children: ReactNode }) {
+/** The name of the hotel whose sign-in link was followed, so the page can say where you are signing in. */
+function useHotelName(slug: string) {
+  return useData<{ name?: string }>(slug && slug !== "platform" ? `public/hotels/${encodeURIComponent(slug)}/` : null).data?.name;
+}
+
+function Shell({ title, where, children }: { title: string; where?: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card w-full max-w-sm p-6">
-        <h1 className="mb-4 flex items-center gap-2 text-xl font-semibold"><BrandLogo className="size-10" /> {title}</h1>
-        {children}
-      </motion.div>
+    <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <aside className="relative overflow-hidden bg-ink p-12 text-white max-lg:hidden lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-40 size-[34rem] rounded-full border border-gold/25" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 size-[22rem] rounded-full border border-accent/30" />
+        <Link to="/" className="relative flex items-center gap-3">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-white p-1"><BrandLogo className="size-9" /></span>
+          <span className="text-sm font-semibold uppercase tracking-[0.22em]">NTSHOTEL</span>
+        </Link>
+        <div className="relative">
+          <p className="display text-4xl leading-tight xl:text-5xl">Hospitality,<br />run with care.</p>
+          <span aria-hidden="true" className="mt-6 block h-px w-16 bg-gold" />
+          <p className="mt-6 max-w-sm text-sm leading-relaxed text-slate-300">Reservations, front desk, payments, housekeeping and staff in one place.</p>
+        </div>
+        <p className="relative text-xs text-slate-400">Each hotel sees only its own records.</p>
+      </aside>
+      <main className="flex items-center justify-center px-4 py-10">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
+          <BrandLogo className="mb-6 size-14 lg:hidden" />
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {where && <p className="mt-1 text-sm text-slate-500">to <span className="font-medium text-ink">{where}</span></p>}
+          <div className="mb-6" />
+          <div className="card !p-6 [&_button[type=submit]]:w-full">{children}</div>
+        </motion.div>
+      </main>
     </div>
   );
 }
@@ -23,28 +47,56 @@ export function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [needsCode, setNeedsCode] = useState(false);
-  const hotel = params.get("hotel");
+  // the hotel comes from the link that was followed; without one the server finds it from the account
+  const hotel = params.get("hotel") ?? "";
+  const hotelName = useHotelName(hotel);
+  const [choice, setChoice] = useState<{ email: string; password: string; hotels: { slug: string; name: string }[] } | null>(null);
+  const [error, setError] = useState("");
+  const next = params.get("next") ?? "";
+  // only ever an address inside this site
+  const done = () => navigate(next.startsWith("/") && !next.startsWith("//") ? next : "/app");
+  const choose = (slug: string) => {
+    setError("");
+    login(choice!.email, choice!.password, slug).then(done).catch((e) => {
+      // a two-step account asks for its code on the form, now aimed at the chosen hotel
+      if (e instanceof ApiError && e.code === "mfa_required") navigate(`/login?hotel=${encodeURIComponent(slug)}`);
+      else setError(e.message);
+      setChoice(null);
+    });
+  };
   return (
-    <Shell title="Sign in">
-      <Form submit="Sign in" initial={{ tenant: params.get("hotel") ?? "" }} fields={[
-        { name: "tenant", label: "Hotel code", help: "The short name in your hotel's web address. Leave empty for platform administrators." },
+    <Shell title="Sign in" where={hotelName}>
+      {choice ? (
+        <div className="space-y-2">
+          <p className="mb-3 text-sm text-slate-600">This email has an account in more than one place. Which one do you want?</p>
+          {choice.hotels.map((h) => <Button key={h.slug} variant="secondary" className="w-full" onClick={() => choose(h.slug)}>{h.name}</Button>)}
+          <Button variant="ghost" className="w-full" onClick={() => setChoice(null)}>Back</Button>
+        </div>
+      ) : (
+      <Form key={hotel} submit="Sign in" fields={[
         { name: "email", type: "email", required: true },
         { name: "password", type: "password", required: true },
         ...(needsCode ? [{ name: "otp", label: "Authenticator code", required: true, help: "Six digits from your app, or one of your recovery codes." }] : []),
       ]} onSubmit={async (v) => {
         try {
-          await login(v.email, v.password, v.tenant ?? "", v.otp);
+          await login(v.email, v.password, hotel, v.otp);
         } catch (e) {
+          if (e instanceof ApiError && e.code === "choose_hotel") {
+            setChoice({ email: v.email, password: v.password, hotels: e.data.hotels });
+            return;
+          }
           if (!(e instanceof ApiError && e.code === "mfa_required")) throw e;
           setNeedsCode(true);
           return;
         }
-        navigate(params.get("next") ?? "/app");
+        done();
       }} />
-      <p className="mt-3 text-sm">
-        <Link className="text-brand underline" to={hotel ? `/forgot-password?hotel=${encodeURIComponent(hotel)}` : "/forgot-password"}>Forgot your password?</Link>
+      )}
+      <ErrorNote message={error} />
+      <p className="mt-4 text-sm">
+        <Link className="link" to={hotel ? `/forgot-password?hotel=${encodeURIComponent(hotel)}` : "/forgot-password"}>Forgot your password?</Link>
       </p>
-      {params.get("hotel") && <GoogleButton tenant={params.get("hotel")!} onDone={() => navigate(params.get("next") ?? "/app")} />}
+      {hotel && hotel !== "platform" && <GoogleButton tenant={hotel} onDone={done} />}
     </Shell>
   );
 }
@@ -60,7 +112,7 @@ export function Activate() {
       <div className="space-y-3 text-sm">
         {message ? <Notice>{message}</Notice> : <Button onClick={activate} disabled={!token}>Activate my account</Button>}
         <ErrorNote message={error || (!token ? "This link is incomplete." : "")} />
-        <p><Link className="text-brand underline" to="/login">Go to sign in</Link></p>
+        <p><Link className="link" to="/login">Go to sign in</Link></p>
       </div>
     </Shell>
   );
@@ -70,15 +122,15 @@ export function ForgotPassword() {
   const [params] = useSearchParams();
   const [message, setMessage] = useState("");
   const hotel = params.get("hotel") ?? "";
+  const hotelName = useHotelName(hotel);
   return (
     <Shell title="Reset your password">
       {message ? <Notice>{message}</Notice> : (
-        <Form submit="Email me a link" initial={{ tenant: hotel }} fields={[
-          { name: "tenant", label: "Hotel code", help: "Leave empty for platform administrators." },
-          { name: "email", type: "email", required: true },
-        ]} onSubmit={async (v) => setMessage((await post("auth/password-reset/", v, false)).detail)} />
+        <Form submit="Email me a link" fields={[
+          { name: "email", type: "email", required: true, help: hotelName ? `For your account at ${hotelName}.` : undefined },
+        ]} onSubmit={async (v) => setMessage((await post("auth/password-reset/", { tenant: hotel, email: v.email }, false)).detail)} />
       )}
-      <p className="mt-3 text-sm"><Link className="text-brand underline" to={hotel ? `/login?hotel=${encodeURIComponent(hotel)}` : "/login"}>Back to sign in</Link></p>
+      <p className="mt-4 text-sm"><Link className="link" to={hotel ? `/login?hotel=${encodeURIComponent(hotel)}` : "/login"}>Back to sign in</Link></p>
     </Shell>
   );
 }
@@ -95,7 +147,7 @@ export function ResetPassword() {
       {token && !message && (
         <Form submit="Save new password" fields={[
           { name: "new_password", type: "password", required: true, help: "At least 10 characters." },
-          { name: "again", label: "Type it again", type: "password", required: true },
+          { name: "again", label: "Type it again", type: "password", required: true, placeholder: "Enter your new password again" },
         ]} onSubmit={async (v) => {
           if (v.new_password !== v.again) throw new Error("The two passwords are not the same.");
           const done = await post("auth/password-reset/confirm/", { token, new_password: v.new_password }, false);
@@ -103,7 +155,7 @@ export function ResetPassword() {
           setMessage(done.detail);
         }} />
       )}
-      <p className="mt-3 text-sm"><Link className="text-brand underline" to="/login">Go to sign in</Link></p>
+      <p className="mt-4 text-sm"><Link className="link" to="/login">Go to sign in</Link></p>
     </Shell>
   );
 }

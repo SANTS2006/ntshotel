@@ -16,7 +16,7 @@ export type Tokens = { access: string };
 export type Row = Record<string, any>;
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(public status: number, public code: string, message: string, public data?: any) {
     super(message);
   }
 }
@@ -131,7 +131,7 @@ async function request(path: string, options: Options = {}): Promise<Response> {
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     const err = data?.error;
-    throw new ApiError(res.status, err?.code ?? "error", describe(err?.detail ?? data?.detail ?? `Request failed (${res.status}).`));
+    throw new ApiError(res.status, err?.code ?? "error", describe(err?.detail ?? data?.detail ?? `Request failed (${res.status}).`), err);
   }
   return res;
 }

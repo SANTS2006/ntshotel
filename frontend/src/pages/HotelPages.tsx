@@ -1,6 +1,7 @@
 /** A hotel's public website: the frame around every page, and the pages beside the home page. */
+import { Menu as MenuIcon, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useOutletContext, useParams } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { post, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Form, Modal, Notice, Spinner, useData } from "../components/ui";
@@ -51,8 +52,8 @@ function Register({ slug, onDone }: { slug: string; onDone: () => void }) {
   return (
     <>
       <p className="mb-3 text-sm text-slate-600">
-        Read the <Link className="text-brand underline" target="_blank" to={`/hotels/${slug}/policies/terms`}>Terms and Conditions</Link> and{" "}
-        <Link className="text-brand underline" target="_blank" to={`/hotels/${slug}/policies/privacy`}>Privacy Policy</Link>.
+        Read the <Link className="link" target="_blank" to={`/hotels/${slug}/policies/terms`}>Terms and Conditions</Link> and{" "}
+        <Link className="link" target="_blank" to={`/hotels/${slug}/policies/privacy`}>Privacy Policy</Link>.
       </p>
       <Form submit="Create account" fields={[
         { name: "full_name", required: true },
@@ -70,50 +71,58 @@ export function HotelShell() {
   const { me, logout } = useAuth();
   const hotel = useData<Row>(`public/hotels/${slug}/`);
   const [registering, setRegistering] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setMenu(false), [pathname]);
 
   if (!hotel.data) return hotel.error ? <div className="p-6"><ErrorNote message="This hotel was not found." /></div> : <Spinner />;
   const h = hotel.data;
   const guest = !!me && me.tenant === slug && !me.role;
   const base = `/hotels/${slug}`;
-  const tab = ({ isActive }: { isActive: boolean }) => (isActive ? "font-medium text-brand" : "text-slate-600 hover:text-slate-900");
+  const tab = ({ isActive }: { isActive: boolean }) =>
+    `border-b py-1 uppercase tracking-[0.14em] transition ${isActive ? "border-brand text-ink" : "border-transparent text-stone-600 hover:text-ink"}`;
+  const pages = [["", "Home"], ["/rooms", "Rooms"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "Questions"], ["/contact", "Contact"]];
 
   return (
-    <div style={{ "--brand": h.primary_color || "#0f766e" } as React.CSSProperties}>
-      <header className="border-b border-slate-200 bg-white px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link to={base} className="flex items-center gap-2 font-semibold">
-            {h.logo && <img src={h.logo} alt="" className="size-8 rounded" />} {h.name}
+    <div className="flex min-h-screen flex-col bg-ivory" style={{ "--brand": h.primary_color || "#0f766e" } as React.CSSProperties}>
+      <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-5">
+          <Link to={base} className="flex min-h-18 min-w-0 flex-1 items-center gap-3 lg:flex-none">
+            {h.logo && <img src={h.logo} alt="" className="size-9 rounded-full object-cover" />}
+            <span className="truncate text-sm font-medium uppercase tracking-[0.28em]">{h.name}</span>
           </Link>
-          <div className="flex items-center gap-2 text-sm">
+          <button type="button" className="rounded-lg p-2 lg:hidden" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            {menu ? <X className="size-5" /> : <MenuIcon className="size-5" />}
+          </button>
+          <nav aria-label="Hotel" className={`${menu ? "flex" : "hidden"} order-last w-full flex-col items-start gap-3 pb-4 text-xs lg:order-none lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:justify-end lg:gap-7 lg:pb-0`}>
+            {pages.map(([path, text]) => <NavLink key={text} to={`${base}${path}`} end={path === ""} className={tab}>{text}</NavLink>)}
+          </nav>
+          <div className={`${menu ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-4 pb-4 text-sm lg:order-none lg:flex lg:w-auto lg:pb-0`}>
             {guest ? (
               <>
-                <Link className="text-brand underline" to={`${base}/my-bookings`}>My bookings</Link>
-                <Link className="text-brand underline" to="/account">Account</Link>
-                <Button variant="secondary" onClick={logout}>Sign out</Button>
+                <Link className="link" to={`${base}/my-bookings`}>My bookings</Link>
+                <Link className="link" to="/account">Account</Link>
+                <Button variant="secondary" size="sm" onClick={logout}>Sign out</Button>
               </>
             ) : (
               <>
-                <Button variant="secondary" onClick={() => setRegistering(true)}>Register</Button>
-                <Link className="text-brand underline" to={`/login?hotel=${slug}&next=${base}`}>Sign in</Link>
+                <Link className="link" to={`/login?hotel=${slug}&next=${base}`}>Sign in</Link>
+                <Button size="sm" className="uppercase tracking-[0.12em]" onClick={() => setRegistering(true)}>Register</Button>
               </>
             )}
           </div>
         </div>
-        <nav aria-label="Hotel" className="mt-2 flex flex-wrap gap-4 text-sm">
-          <NavLink to={base} end className={tab}>Home</NavLink>
-          <NavLink to={`${base}/rooms`} className={tab}>Rooms</NavLink>
-          <NavLink to={`${base}/about`} className={tab}>About</NavLink>
-          <NavLink to={`${base}/gallery`} className={tab}>Gallery</NavLink>
-          <NavLink to={`${base}/faq`} className={tab}>Questions</NavLink>
-          <NavLink to={`${base}/contact`} className={tab}>Contact</NavLink>
-        </nav>
       </header>
-      <main>
+      <main className="flex-1">
         <Outlet context={{ slug, hotel: h, guest } satisfies HotelContext} />
       </main>
-      <footer className="mt-8 border-t border-slate-200 px-4 py-6 text-sm text-slate-500">
-        <div className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-1">
-          {Object.entries(POLICIES).map(([path, p]) => <Link key={path} className="hover:underline" to={`${base}/policies/${path}`}>{p.title}</Link>)}
+      <footer className="mt-16 bg-ink px-5 py-10 text-sm text-slate-400">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-sm font-medium uppercase tracking-[0.28em] text-white">{h.name}</p>
+          <p className="mt-2">{[h.address, h.city, h.country].filter(Boolean).join(", ")}</p>
+          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5">
+            {Object.entries(POLICIES).map(([path, p]) => <Link key={path} className="hover:text-white hover:underline" to={`${base}/policies/${path}`}>{p.title}</Link>)}
+          </div>
         </div>
       </footer>
       <WhatsAppButton number={h.whatsapp_number} />
@@ -124,16 +133,17 @@ export function HotelShell() {
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, eyebrow, children }: { title: string; eyebrow?: string; children: ReactNode }) {
   return (
-    <section className="mx-auto max-w-5xl px-4 py-8">
-      <h2 className="mb-4 text-xl font-semibold">{title}</h2>
+    <section className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
+      {eyebrow && <p className="eyebrow !text-brand">{eyebrow}</p>}
+      <h2 className="display mb-6 mt-1 text-3xl md:text-4xl">{title}</h2>
       {children}
     </section>
   );
 }
 
-const Text = ({ children }: { children: string }) => <p className="max-w-2xl whitespace-pre-line text-slate-700">{children}</p>;
+const Text = ({ children }: { children: string }) => <p className="max-w-2xl whitespace-pre-line text-base leading-relaxed text-stone-700">{children}</p>;
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 const Nothing = ({ what }: { what: string }) => <p className="text-sm text-slate-500">{what}</p>;
 
@@ -220,11 +230,11 @@ export function Contact() {
   const place = [hotel.address, hotel.city, hotel.country].filter(Boolean).join(", ");
   return useWebsite(slug, (c) => (
     <Section title="Contact and location">
-      <div className="card max-w-xl space-y-2 text-sm">
+      <div className="card max-w-xl space-y-3 text-sm">
         {place && <p>{place}</p>}
-        {hotel.contact_phone && <p>Phone: <a className="text-brand underline" href={`tel:${hotel.contact_phone}`}>{hotel.contact_phone}</a></p>}
-        {hotel.contact_email && <p>Email: <a className="text-brand underline" href={`mailto:${hotel.contact_email}`}>{hotel.contact_email}</a></p>}
-        {place && <p><a className="text-brand underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`}>Find it on a map</a></p>}
+        {hotel.contact_phone && <p>Phone: <a className="link" href={`tel:${hotel.contact_phone}`}>{hotel.contact_phone}</a></p>}
+        {hotel.contact_email && <p>Email: <a className="link" href={`mailto:${hotel.contact_email}`}>{hotel.contact_email}</a></p>}
+        {place && <p><a className="link" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`}>Find it on a map</a></p>}
         {c.directions && <p className="whitespace-pre-line text-slate-700">{c.directions}</p>}
       </div>
     </Section>
@@ -258,16 +268,22 @@ export function Policy() {
 // ------------------------------------------------------------------ rooms
 function RoomCard({ room, base, currency }: { room: Row; base: string; currency: string }) {
   return (
-    <article className="card flex flex-col gap-2">
-      {room.images[0] && <img src={room.images[0].url} loading="lazy" alt={room.images[0].caption || `${room.category} room ${room.number}`} className="aspect-4/3 w-full rounded-lg object-cover" />}
-      <h3 className="font-medium">{room.name || `${room.category}, room ${room.number}`}</h3>
-      <p className="text-sm text-slate-600">{room.description}</p>
-      <p className="text-xs text-slate-500">
-        {[room.shared ? "Shared, booked by the bed" : `Up to ${room.max_adults} adult(s)`, room.bed_configuration || `${room.beds_count} bed(s)`, room.size_sqm && `${Number(room.size_sqm)} m²`].filter(Boolean).join(" · ")}
-      </p>
-      {!!room.amenities.length && <p className="text-xs text-slate-500">{room.amenities.join(", ")}</p>}
-      <p className="text-sm">From <b>{currency} {room.price_per_night}</b> a night{!room.available_to_book && " · currently not for sale"}</p>
-      <Link className="mt-auto text-sm text-brand underline" to={`${base}/rooms/${room.id}`}>View and book</Link>
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-white">
+      {room.images[0]
+        ? <div className="overflow-hidden"><img src={room.images[0].url} loading="lazy" alt={room.images[0].caption || `${room.category} room ${room.number}`} className="aspect-4/3 w-full object-cover transition duration-500 group-hover:scale-[1.03]" /></div>
+        : <div aria-hidden="true" className="display flex aspect-4/3 w-full items-center justify-center bg-sand/60 text-2xl text-stone-400">{room.category}</div>}
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <h3 className="display text-xl">{room.name || `${room.category}, room ${room.number}`}</h3>
+        <p className="line-clamp-3 text-sm text-stone-600">{room.description}</p>
+        <p className="text-xs text-stone-500">
+          {[room.shared ? "Shared, booked by the bed" : `Up to ${room.max_adults} adult(s)`, room.bed_configuration || `${room.beds_count} bed(s)`, room.size_sqm && `${Number(room.size_sqm)} m²`].filter(Boolean).join(" · ")}
+        </p>
+        {!!room.amenities.length && <p className="text-xs text-stone-500">{room.amenities.join(", ")}</p>}
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 border-t border-sand pt-4">
+          <p className="text-sm">From <b className="text-base">{currency} {room.price_per_night}</b> a night{!room.available_to_book && " · currently not for sale"}</p>
+          <Link className="link text-sm" to={`${base}/rooms/${room.id}`}>View and book</Link>
+        </div>
+      </div>
     </article>
   );
 }
@@ -453,7 +469,7 @@ export function RoomDetail() {
       <Section title={room.name || `${room.category}, room ${room.number}`}>
         {!!room.images.length && (
           <div className="mb-4 grid gap-2 sm:grid-cols-3">
-            {room.images.map((i: Row, n: number) => <img key={i.url} src={i.url} loading={n ? "lazy" : "eager"} alt={i.caption || `Photo ${n + 1} of this room`} className="aspect-4/3 w-full rounded-xl object-cover" />)}
+            {room.images.map((i: Row, n: number) => <img key={i.url} src={i.url} loading={n ? "lazy" : "eager"} alt={i.caption || `Photo ${n + 1} of this room`} className={`w-full rounded-xl object-cover ${n ? "aspect-4/3" : "aspect-4/3 sm:col-span-3 sm:aspect-[21/9]"}`} />)}
           </div>
         )}
         <p className="max-w-2xl whitespace-pre-line text-slate-700">{room.description}</p>
@@ -481,9 +497,9 @@ export function RoomDetail() {
           {message && <Notice>{message} <Link className="underline" to={`/hotels/${slug}/my-bookings`}>View my bookings</Link></Notice>}
           {result.data && !options.length && <p className="text-sm text-slate-500">This room is not free for those dates and guests.</p>}
           {options.map((o) => (
-            <div key={o.key} className="card flex flex-wrap items-center justify-between gap-2">
+            <div key={o.key} className="card flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm">{o.title}: {o.nights} night(s), {result.data!.currency} {o.stay_price} before taxes</p>
-              {guest ? <Button onClick={() => setBooking(o)}>Book</Button> : <Link className="text-sm text-brand underline" to={`/login?hotel=${slug}&next=/hotels/${slug}/rooms/${room.id}`}>Sign in to book</Link>}
+              {guest ? <Button onClick={() => setBooking(o)}>Book</Button> : <Link className="link text-sm" to={`/login?hotel=${slug}&next=/hotels/${slug}/rooms/${room.id}`}>Sign in to book</Link>}
             </div>
           ))}
         </div>

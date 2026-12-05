@@ -1,7 +1,7 @@
 /** The hotel's branding, operating options and cancellation policy. */
 import { useState } from "react";
 import { api, type Row } from "../lib/api";
-import { ErrorNote, Form, Notice, PageHeader, Spinner, useData, type Field } from "../components/ui";
+import { ErrorNote, Form, Notice, PageHeader, Section, Skeleton, Tabs, useData, type Field } from "../components/ui";
 import { Policies } from "./Office";
 
 const PROFILE: Field[] = [
@@ -47,9 +47,34 @@ const OPTIONS: Field[] = [
   { name: "notify_whatsapp", type: "checkbox", label: "Offer notifications by WhatsApp (needs SMS too)" },
 ];
 
+const pick = (...names: string[]) => names.map((n) => OPTIONS.find((f) => f.name === n)!);
+
+/** The operating options in groups that belong together. Each group saves only its own fields. */
+const GROUPS = [
+  { id: "money", tab: "operations", title: "Tax and invoices", text: "What is added to bookings and printed on invoices.",
+    fields: pick("tax_rate_percent", "income_tax_rate_percent", "tax_registration_number", "invoice_prefix") },
+  { id: "stay", tab: "operations", title: "Stays and rooms", text: "Arrival and departure rules, housekeeping and the restaurant.",
+    fields: pick("check_in_time", "check_out_time", "late_checkout_fee", "early_checkin", "housekeeping_inspection_required", "restaurant_enabled") },
+  { id: "online", tab: "booking", title: "Online booking and payment", text: "How guests book and pay on your website.",
+    fields: pick("online_payments_enabled", "deposit_percent", "booking_payment_options", "non_refundable_discount_percent", "guest_changes_enabled") },
+  { id: "guests", tab: "booking", title: "Reminders and guest data", text: "Emails around a stay, and how long details are kept.",
+    fields: pick("reminder_days_before", "check_in_reminder", "check_out_reminder", "guest_data_retention_months") },
+  { id: "team", tab: "team", title: "Staff and leave", text: "Leave allowances and how staff sign in.",
+    fields: pick("annual_leave_days", "sick_leave_days", "leave_rest_days", "google_staff_login") },
+  { id: "messages", tab: "team", title: "Text messages", text: "Paid channels, off until you switch them on.",
+    fields: pick("notify_sms", "notify_whatsapp") },
+];
+
+const TABS = [
+  { value: "profile", label: "Branding and contact" }, { value: "operations", label: "Operations" },
+  { value: "booking", label: "Booking and guests" }, { value: "team", label: "Team and messages" },
+  { value: "policy", label: "Cancellation policy" },
+];
+
 export function Settings() {
   const { data, error, reload } = useData<Row>("hotel/settings/");
   const [saved, setSaved] = useState("");
+  const [tab, setTab] = useState("profile");
   const save = (section: string) => async (values: Row) => {
     setSaved("");
     await api("hotel/settings/", { method: "PATCH", body: values });
@@ -58,24 +83,26 @@ export function Settings() {
   };
 
   return (
-    <div className="space-y-8">
-      <PageHeader title="Hotel settings" />
-      {!data ? (error ? <ErrorNote message={error} /> : <Spinner />) : (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="card">
-            <h2 className="mb-3 font-semibold">Branding and contact</h2>
-            {data.logo && <img src={data.logo} alt="Current logo" className="mb-3 size-16 rounded object-cover" />}
+    <>
+      <PageHeader title="Hotel settings" description="Your identity, how you operate and the rules guests agree to." />
+      <Tabs label="Settings" tabs={TABS} value={tab} onChange={(t) => (setTab(t), setSaved(""))} />
+      <div className="mt-6">
+        {tab === "policy" ? <Policies /> : !data ? (error ? <ErrorNote message={error} /> : <Skeleton />) : tab === "profile" ? (
+          <Section title="Branding and contact" description="Shown on your website, invoices and emails. The colours theme your public pages.">
+            <div className="flex items-center gap-4">
+              {data.logo && <img src={data.logo} alt="Current logo" className="size-16 rounded-xl border border-line object-cover" />}
+              {[data.primary_color, data.secondary_color].filter(Boolean).map((c) => <span key={c} title={c} className="size-8 rounded-full border border-line" style={{ background: c }} />)}
+            </div>
             {saved === "profile" && <Notice>Saved.</Notice>}
             <Form submit="Save branding" initial={data} fields={PROFILE} onSubmit={save("profile")} />
-          </section>
-          <section className="card">
-            <h2 className="mb-3 font-semibold">Operations</h2>
-            {saved === "options" && <Notice>Saved.</Notice>}
-            <Form submit="Save options" initial={data} fields={OPTIONS} onSubmit={save("options")} />
-          </section>
-        </div>
-      )}
-      <Policies />
-    </div>
+          </Section>
+        ) : GROUPS.filter((g) => g.tab === tab).map((g) => (
+          <Section key={g.id} title={g.title} description={g.text}>
+            {saved === g.id && <Notice>Saved.</Notice>}
+            <Form submit="Save options" initial={data} fields={g.fields} onSubmit={save(g.id)} />
+          </Section>
+        ))}
+      </div>
+    </>
   );
 }

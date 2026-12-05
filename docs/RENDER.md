@@ -31,7 +31,6 @@ search engines read. `build.sh` installs, builds the website and updates the dat
    | `GOOGLE_CLIENT_ID` | guest Google sign-in. Add `https://ntshotel.onrender.com` to its authorised JavaScript origins |
    | `R2_*`, `BACKUP_ENCRYPTION_KEY` | backups. Keep a copy of the key elsewhere |
    | `PLATFORM_CONTACT_EMAIL`, `PLATFORM_CONTACT_PHONE`, `PLATFORM_WHATSAPP` | the contact section |
-   | `GOOGLE_SITE_VERIFICATION` | Google Search Console |
 
 3. Create the first platform administrator. The free plan has no shell, so run this on your computer, with
    `DATABASE_URL` set to the production database for that one terminal:
@@ -53,9 +52,8 @@ search engines read. `build.sh` installs, builds the website and updates the dat
 ## Search engines
 
 Built in: title, description, canonical address and social preview on public pages, structured data, `robots.txt`,
-sitemaps (one per hotel), and `noindex` on private pages. To be found, add the site in Google Search Console (put the
-verification code in `GOOGLE_SITE_VERIFICATION`) and submit `https://ntshotel.onrender.com/sitemap.xml`. Ranking cannot
-be guaranteed, and a site that is asleep answers search engines slowly.
+sitemaps (one per hotel), and `noindex` on private pages. Ranking cannot be guaranteed, and a site that is asleep
+answers search engines slowly.
 
 ## Protection against other sites
 

@@ -1,6 +1,7 @@
 /** The platform's privacy policy and terms: public pages, and where the platform administrator writes them. */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { BrandLogo } from "../components/Brand";
 import { api, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Notice, PageHeader, Spinner, useData } from "../components/ui";
@@ -19,9 +20,9 @@ export function PlatformLegal({ page }: { page: Key }) {
   }, [page, name, data?.body]);
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <Link className="text-sm text-brand underline" to="/">{name}</Link>
-      <h1 className="mb-4 mt-2 text-2xl font-semibold">{TITLES[page]}</h1>
+    <main className="mx-auto max-w-3xl px-5 py-10">
+      <Link className="link inline-flex items-center gap-2 text-sm" to="/"><BrandLogo className="size-7" />{name}</Link>
+      <h1 className="display mb-6 mt-6 text-4xl">{TITLES[page]}</h1>
       <ErrorNote message={error} />
       {loading ? <Spinner /> : data?.body
         ? <div className="whitespace-pre-line text-slate-700">{data.body}</div>
@@ -47,15 +48,15 @@ function Editor({ page }: { page: Key }) {
   };
 
   return (
-    <section className="card space-y-2 p-4">
-      <h2 className="font-semibold">{TITLES[page]}</h2>
+    <section className="card space-y-3">
+      <h2 className="section-title">{TITLES[page]}</h2>
       <ErrorNote message={error || failure} />
       {message && <Notice>{message}</Notice>}
-      <textarea aria-label={TITLES[page]} className="input min-h-64" value={value} disabled={!data}
+      <textarea aria-label={TITLES[page]} placeholder={`Enter your ${TITLES[page].toLowerCase()}`} className="input min-h-64" value={value} disabled={!data}
         onChange={(e) => (setBody(e.target.value), setMessage(""))} />
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={!data}>Save {TITLES[page].toLowerCase()}</Button>
-        <a className="text-sm text-brand underline" href={`/${page}`} target="_blank" rel="noreferrer">View page</a>
+        <a className="link text-sm" href={`/${page}`} target="_blank" rel="noreferrer">View page</a>
       </div>
     </section>
   );
@@ -66,10 +67,11 @@ export function PlatformPagesEditor() {
   if (!me!.is_platform_admin) return <p className="text-sm">Only the platform administrator edits these pages.</p>;
   return (
     <div className="space-y-4">
-      <PageHeader title="Privacy and terms" />
-      <p className="text-sm text-slate-600">Public as soon as you save. Plain text. Have the wording checked by someone who knows the law that applies to you.</p>
-      <Editor page="privacy" />
-      <Editor page="terms" />
+      <PageHeader title="Privacy and terms" description="Public as soon as you save. Plain text. Have the wording checked by someone who knows the law that applies to you." />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Editor page="privacy" />
+        <Editor page="terms" />
+      </div>
     </div>
   );
 }

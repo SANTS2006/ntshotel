@@ -55,7 +55,7 @@ class RoleViewSet(viewsets.ModelViewSet):
         if role is not None:
             if role.is_system:
                 raise PermissionDenied("System roles cannot be changed. Create a custom role instead.")
-            if user.role_id == role.pk:
+            if any(r.pk == role.pk for r in user.assigned_roles()):
                 raise PermissionDenied("You cannot change your own role.")
 
     @action(detail=True, methods=["post"], url_path="two-step")
@@ -93,7 +93,7 @@ class RoleViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, role):
         self._editable(role)
-        if role.users.exists():
+        if role.users.exists() or role.holders.exists():
             raise serializers.ValidationError("Move the staff using this role to another role first.")
         log_action("role.deleted", request=self.request, resource=role, previous={"permissions": role.permissions})
         role.delete()

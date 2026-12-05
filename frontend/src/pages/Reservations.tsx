@@ -1,9 +1,10 @@
-import { Plus } from "lucide-react";
+import { ArrowRight, BedDouble, CalendarClock, FileDown, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, download, post, rows, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ChangeBooking } from "../components/ChangeBooking";
-import { Badge, Button, ErrorNote, Form, Modal, Notice, PageHeader, Pager, Spinner, Table, label, useData, type Field } from "../components/ui";
+import { Avatar, Badge, Button, ErrorNote, Form, Modal, Notice, PageHeader, Pager, Skeleton, Spinner, Stat, StatStrip, Table, label, useData, type Field } from "../components/ui";
 
 const METHODS = ["cash", "bank_transfer", "mobile_money", "card"];
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -54,7 +55,7 @@ function NewReservation({ onDone }: { onDone: () => void }) {
         {result.loading && <Spinner />}
         {result.data && !options.length && <p className="text-sm text-slate-500">Nothing is free for those dates.</p>}
         {options.map((o) => (
-          <button type="button" key={o.key} onClick={() => setPick(o)} className="card flex w-full justify-between text-left text-sm hover:border-brand">
+          <button type="button" key={o.key} onClick={() => setPick(o)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line p-3.5 text-left text-sm transition hover:border-brand hover:bg-brand/5">
             <span>{o.title}</span>
             <span className="font-medium">{result.data.currency} {o.price}</span>
           </button>
@@ -64,12 +65,16 @@ function NewReservation({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Money({ title, value, currency }: { title: string; value: string | number; currency: string }) {
+const nice = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** How much of a booking has been paid. The figure says it; the bar only helps the eye. */
+function Paid({ row }: { row: Row }) {
+  const share = Number(row.total) > 0 ? Math.min(100, (Number(row.amount_paid) / Number(row.total)) * 100) : 0;
   return (
-    <div className="rounded-lg bg-slate-50 p-2">
-      <p className="text-xs text-slate-500">{title}</p>
-      <p className="font-semibold">{currency} {value}</p>
-    </div>
+    <span className="inline-block min-w-24 text-right">
+      <span className="tabular-nums">{row.amount_paid}</span>
+      <span aria-hidden="true" className="mt-1 block h-1 overflow-hidden rounded-full bg-accent/15"><span className="block h-full rounded-full bg-accent" style={{ width: `${share}%` }} /></span>
+    </span>
   );
 }
 
@@ -93,7 +98,7 @@ function SwapRoom({ id, onDone }: { id: string; onDone: () => void }) {
   };
   if (!choices.length) return <p className="text-sm text-slate-500">No other room is free for these dates.</p>;
   return (
-    <div className="space-y-2 rounded-lg border p-3 text-sm">
+    <div className="space-y-2 rounded-xl border border-line bg-canvas p-4 text-sm">
       <select aria-label="Move to" className="input" value={picked} onChange={(e) => setPicked(e.target.value)}>
         <option value="">Choose the new room</option>
         {choices.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -154,25 +159,32 @@ function ReservationDetail({ id, onChange }: { id: string; onChange: () => void 
   const payable = folio ? folio.status === "open" : released ? feeOwed > 0 : r.status !== "checked_out";
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600">{r.guest_name} · {r.check_in} to {r.check_out} · {r.nights} night(s)</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <Avatar name={r.guest_name} className="size-11 !text-sm" />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{r.guest_name}</p>
+          <p className="text-sm text-slate-500">{r.check_in} to {r.check_out} · {r.nights} night(s)</p>
+        </div>
         <Badge value={r.status} />
       </div>
-      <ul className="text-sm text-slate-600">
-        {r.allocations.map((a: Row) => <li key={a.id}>Room {a.room_number}{a.bed_label ? ` bed ${a.bed_label}` : ""} · average {a.price_per_night} per night</li>)}
+      <ul className="space-y-1.5 rounded-xl bg-canvas p-3.5 text-sm text-slate-700">
+        {r.allocations.map((a: Row) => (
+          <li key={a.id} className="flex items-center gap-2"><BedDouble className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <span>Room {a.room_number}{a.bed_label ? ` bed ${a.bed_label}` : ""} · average {a.price_per_night} per night</span></li>
+        ))}
       </ul>
-      <div className="grid grid-cols-3 gap-2">
-        <Money title="Booking total" value={r.total} currency={r.currency} />
-        <Money title="Paid" value={r.amount_paid} currency={r.currency} />
-        <Money title={folio ? "Folio balance" : released ? "Fee still owed" : "Balance"}
-          value={folio ? folio.balance : released ? feeOwed.toFixed(2) : r.balance} currency={r.currency} />
-      </div>
+      <StatStrip>
+        <Stat title="Booking total" value={`${r.currency} ${r.total}`} />
+        <Stat title="Paid" value={`${r.currency} ${r.amount_paid}`} />
+        <Stat strong title={folio ? "Folio balance" : released ? "Fee still owed" : "Balance"}
+          value={`${r.currency} ${folio ? folio.balance : released ? feeOwed.toFixed(2) : r.balance}`} />
+      </StatStrip>
       {Number(r.cancellation_fee) > 0 && <p className="text-sm text-rose-700">Cancellation fee: {r.currency} {r.cancellation_fee}</p>}
       {message && <Notice>{message}</Notice>}
       <ErrorNote message={error} />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-y border-line py-4">
         {can("checkin.manage") && ["confirmed", "partially_paid"].includes(r.status) && r.check_in <= today() && (
           <Button onClick={() => quick(`stays/${id}/check-in/`, {}, "Guest checked in.")}>Check in</Button>
         )}
@@ -190,7 +202,7 @@ function ReservationDetail({ id, onChange }: { id: string; onChange: () => void 
             <Button variant="secondary" onClick={() => setPanel("swap")}>Swap room</Button>
           </>
         )}
-        <Button variant="secondary" onClick={() => download(`reservations/${id}/invoice/`, `invoice-${r.reference}.pdf`).catch((e) => setError(e.message))}>Invoice</Button>
+        <Button variant="secondary" onClick={() => download(`reservations/${id}/invoice/`, `invoice-${r.reference}.pdf`).catch((e) => setError(e.message))}><FileDown className="size-4" aria-hidden="true" /> Invoice</Button>
         {can("payments.record_cash") && payable && (
           <Button variant="secondary" onClick={() => setPanel("pay")}>Record payment</Button>
         )}
@@ -229,7 +241,7 @@ function ReservationDetail({ id, onChange }: { id: string; onChange: () => void 
         ]} onSubmit={(v) => run("payments/", { ...v, reservation: id, idempotency_key: idempotency }, "Payment recorded.")} />
       )}
       {(panel === "cancel" || panel === "no-show") && quote && (
-        <div className="rounded-lg border border-rose-200 p-3">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
           <p className="mb-2 text-sm">Fee under hotel policy: <b>{quote.currency} {quote.fee}</b>. Refundable afterwards: <b>{quote.currency} {quote.refundable}</b>.</p>
           <Form submit={panel === "cancel" ? "Cancel booking" : "Mark as no-show"} fields={[
             { name: "reason" },
@@ -249,59 +261,85 @@ function ReservationDetail({ id, onChange }: { id: string; onChange: () => void 
       {folio && (
         <section>
           <h3 className="mb-2 text-sm font-semibold">Folio</h3>
-          <Table data={folio.lines} columns={[{ key: "kind", render: (l) => label(l.kind) }, { key: "description" }, { key: "amount" }]} />
+          <Table search={false} data={folio.lines} columns={[{ key: "kind", render: (l) => label(l.kind) }, { key: "description" }, { key: "amount" }]} />
         </section>
       )}
       {!!refunds.data?.refunds.length && (
         <section>
           <h3 className="mb-2 text-sm font-semibold">Refunds</h3>
-          <Table data={refunds.data.refunds} columns={[{ key: "number" }, { key: "amount" }, { key: "method" }, { key: "reason" }]} />
+          <Table search={false} data={refunds.data.refunds} columns={[{ key: "number" }, { key: "amount" }, { key: "method" }, { key: "reason" }]} />
         </section>
       )}
     </div>
   );
 }
 
+const STATUSES = ["pending", "awaiting_payment", "confirmed", "partially_paid", "checked_in", "checked_out", "cancelled", "no_show", "refunded", "expired"];
+
 export function Reservations() {
   const { can } = useAuth();
+  const [params, setParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
-  const [typed, setTyped] = useState("");
-  const [search, setSearch] = useState("");
+  const [typed, setTyped] = useState(params.get("search") ?? "");
+  const [search, setSearch] = useState(params.get("search") ?? "");
   const [arriving, setArriving] = useState("");
+  const [selected, setSelected] = useState<Row | null>(null);
+  const [creating, setCreating] = useState(false);
   useEffect(() => {
     const wait = setTimeout(() => (setSearch(typed.trim()), setPage(1)), 300); // not on every key
     return () => clearTimeout(wait);
   }, [typed]);
+  // links from the header search and the dashboard: ?search=… and ?new=1
+  useEffect(() => {
+    const asked = params.get("search");
+    if (asked === null && !params.has("new")) return;
+    if (asked !== null) {
+      setTyped(asked);
+      setSearch(asked.trim());
+      setPage(1);
+    }
+    if (params.get("new") === "1" && can("reservations.manage")) setCreating(true);
+    setParams({}, { replace: true });
+  }, [params, setParams, can]);
   const query = new URLSearchParams({
     page: String(page), ...(status && { status }), ...(search && { search }),
     ...(arriving && { arriving_from: arriving, arriving_to: arriving }),
   });
   const { data, error, reload, loading } = useData(`reservations/?${query}`);
-  const [selected, setSelected] = useState<Row | null>(null);
-  const [creating, setCreating] = useState(false);
 
   return (
     <>
-      <PageHeader title="Reservations">
-        <input aria-label="Search reservations" className="input !w-56" type="search" placeholder="Name, phone, email, reference"
-          value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <input aria-label="Arriving on" title="Arriving on" className="input !w-40" type="date" value={arriving}
-          onChange={(e) => (setArriving(e.target.value), setPage(1))} />
-        <select aria-label="Status filter" className="input !w-44" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))}>
-          <option value="">All statuses</option>
-          {["pending", "awaiting_payment", "confirmed", "partially_paid", "checked_in", "checked_out", "cancelled", "no_show", "refunded", "expired"].map((s) => (
-            <option key={s} value={s}>{label(s)}</option>
-          ))}
-        </select>
+      <PageHeader title="Reservations" description="Find a booking, then check in, take payment or change it.">
         {can("reservations.manage") && <Button onClick={() => setCreating(true)}><Plus className="size-4" /> New</Button>}
       </PageHeader>
+      <div className="panel mb-4 flex flex-wrap items-center gap-2 p-3">
+        <label className="relative min-w-52 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input aria-label="Search reservations" className="input !pl-9" type="search" placeholder="Enter your search: name, phone, email or reference"
+            value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </label>
+        <Button variant={arriving === today() ? "primary" : "secondary"} aria-pressed={arriving === today()}
+          onClick={() => (setArriving(arriving === today() ? "" : today()), setPage(1))}><CalendarClock className="size-4" aria-hidden="true" /> Arriving today</Button>
+        <input aria-label="Arriving on" title="Arriving on" className="input sm:!w-40" type="date" value={arriving}
+          onChange={(e) => (setArriving(e.target.value), setPage(1))} />
+        <select aria-label="Status filter" className="input sm:!w-48" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))}>
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
+        </select>
+      </div>
       <ErrorNote message={error} />
-      {loading ? <Spinner /> : (
+      {loading ? <Skeleton /> : (
         <>
-          <Table data={rows(data)} onRow={setSelected} columns={[
-            { key: "reference" }, { key: "guest_name", title: "Guest" }, { key: "check_in" }, { key: "check_out" },
-            { key: "total" }, { key: "amount_paid", title: "Paid" }, { key: "status" },
+          <Table search={false} data={rows(data)} onRow={setSelected} columns={[
+            { key: "reference", render: (r) => <span className="font-mono text-[0.8125rem] font-semibold">{r.reference}</span> },
+            { key: "guest_name", title: "Guest" },
+            { key: "check_in", title: "Stay", render: (r) => (
+              <span className="inline-flex flex-wrap items-center gap-1.5">{nice(r.check_in)}<ArrowRight className="size-3.5 text-slate-400" aria-label="to" />{nice(r.check_out)}</span>
+            ) },
+            { key: "total", align: "right" },
+            { key: "amount_paid", title: "Paid", align: "right", render: (r) => <Paid row={r} /> },
+            { key: "status" },
           ]} />
           <Pager data={data} page={page} setPage={setPage} />
         </>
@@ -309,7 +347,7 @@ export function Reservations() {
       <Modal title="New reservation" open={creating} onClose={() => setCreating(false)}>
         <NewReservation onDone={() => (setCreating(false), reload())} />
       </Modal>
-      <Modal title={selected?.reference ?? ""} open={!!selected} onClose={() => setSelected(null)}>
+      <Modal side title={selected?.reference ?? ""} open={!!selected} onClose={() => setSelected(null)}>
         {selected && <ReservationDetail id={selected.id} onChange={reload} />}
       </Modal>
     </>

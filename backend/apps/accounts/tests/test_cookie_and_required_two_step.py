@@ -1,7 +1,9 @@
 import time
+from datetime import timedelta
 
 import pytest
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts import mfa
 from apps.accounts.models import Role
@@ -44,6 +46,14 @@ def test_the_grace_never_outlives_sign_out_or_can_be_switched_off(hotel, setting
     other = sign_in()
     refresh(token_of(other))
     assert refresh(token_of(other)).status_code == 401
+
+
+def test_an_expired_foreign_or_garbled_cookie_is_refused_not_an_error(hotel):
+    header, payload, signature = token_of(sign_in()).split(".")
+    expired = RefreshToken.for_user(hotel[1])
+    expired.set_exp(lifetime=timedelta(seconds=-60))
+    for token in (f"{header}.{payload}.{signature[::-1]}", str(expired), "not-a-token"):
+        assert refresh(token).status_code == 401
 
 
 def test_a_role_can_require_two_step(hotel):

@@ -1,5 +1,5 @@
 /** The platform's own public website. It lists only what the system does. */
-import { BedDouble, CalendarCheck, CreditCard, Globe, MessageCircle, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
+import { ArrowRight, BedDouble, CalendarCheck, CreditCard, Globe, Mail, MessageCircle, Phone, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
@@ -70,68 +70,86 @@ export function Platform() {
   }, [name]);
 
   const list = (items: string[][]) => (
-    <div className="grid gap-3 md:grid-cols-3">
+    <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
       {items.map(([title, text]) => (
-        <div key={title} className="card">
-          <h3 className="font-medium">{title}</h3>
-          <p className="text-sm text-slate-600">{text}</p>
+        <div key={title} className="border-t border-ink/15 pt-5">
+          <h3 className="font-semibold">{title}</h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
         </div>
       ))}
     </div>
   );
-  const section = (id: string, title: string, children: React.ReactNode) => (
-    <section id={id} className="mx-auto max-w-5xl scroll-mt-16 px-4 py-10">
-      <h2 className="mb-4 text-2xl font-semibold">{title}</h2>
-      {children}
+  const section = (id: string, eyebrow: string, title: string, children: React.ReactNode, tone = "") => (
+    <section id={id} className={`scroll-mt-16 ${tone}`}>
+      <div className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
+        <p className="eyebrow !text-brand">{eyebrow}</p>
+        <h2 className="display mb-10 mt-2 text-3xl md:text-4xl">{title}</h2>
+        {children}
+      </div>
     </section>
   );
 
   return (
-    <>
-      <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3">
-        <a href="#top" className="flex items-center gap-2 font-semibold"><BrandLogo />{name}</a>
-        <HiddenDoor />
-        <nav aria-label="Main" className="flex gap-3 text-sm">
-          {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 hover:text-slate-900 max-sm:hidden">{l}</a>)}
-          <a href="#contact" className="text-brand underline sm:hidden">Contact</a>
-        </nav>
+    <div className="bg-white">
+      <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
+          <a href="#top" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.16em]"><BrandLogo />{name}</a>
+          <HiddenDoor />
+          <nav aria-label="Main" className="flex items-center gap-6 text-sm">
+            {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 transition hover:text-ink max-sm:hidden">{l}</a>)}
+            <a href="#contact" className="link sm:hidden">Contact</a>
+          </nav>
+        </div>
       </header>
       <main id="top">
-        <div className="bg-slate-900 text-white">
-          <div className="mx-auto max-w-5xl px-4 py-20">
-            <img src="/logo.png" alt={`${name} logo`} width={512} height={512} className="mb-6 size-28 rounded-2xl bg-white p-2" />
-            <h1 className="max-w-2xl text-3xl font-bold md:text-5xl">Run your hotel or hostel from one system</h1>
-            <p className="mt-3 max-w-xl text-slate-300">Bookings, front desk, payments, housekeeping, staff and a website where guests book directly.</p>
-            <a href="#contact" className="mt-6 inline-block rounded-lg bg-brand px-4 py-2 font-medium">Talk to us</a>
+        <div className="relative overflow-hidden bg-ink text-white">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-[36rem] rounded-full border border-gold/20" />
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-28">
+            <div className="relative">
+              <p className="eyebrow !text-gold">Hotel and hostel management</p>
+              <h1 className="display mt-4 text-4xl leading-[1.08] md:text-6xl">Run your hotel or hostel from one system</h1>
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300">Bookings, front desk, payments, housekeeping, staff and a website where guests book directly.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href="#contact" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-medium transition hover:brightness-110">Talk to us<ArrowRight className="size-4" aria-hidden="true" /></a>
+                <a href="#features" className="inline-flex min-h-12 items-center rounded-lg border border-white/25 px-6 text-sm font-medium transition hover:bg-white/10">See what it does</a>
+              </div>
+            </div>
+            <div className="relative mx-auto w-full max-w-sm rounded-[2rem] bg-white p-8 shadow-float max-lg:hidden">
+              <img src="/logo.png" alt={`${name} logo`} width={512} height={512} className="w-full" />
+            </div>
           </div>
         </div>
-        {section("features", "Features", (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {section("features", "Features", "Everything the property needs", (
+          <ul className="grid gap-x-10 sm:grid-cols-2">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="card">
-                <Icon className="mb-2 size-6 text-brand" aria-hidden="true" />
-                <h3 className="font-medium">{title}</h3>
-                <p className="text-sm text-slate-600">{text}</p>
-              </div>
+              <li key={title} className="flex gap-5 border-t border-line py-6">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon className="size-5" aria-hidden="true" /></span>
+                <span>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         ))}
-        {section("benefits", "Why use it", list(BENEFITS))}
-        {section("services", "Services", list(SERVICES))}
-        {section("pricing", "Pricing", <p className="card whitespace-pre-line text-slate-700">{data?.pricing || "Ask us for a quotation for your property."}</p>)}
-        {section("contact", "Contact", (
-          <div className="card space-y-1 text-sm">
-            {data?.contact_email && <p>Email: <a className="text-brand underline" href={`mailto:${data.contact_email}`}>{data.contact_email}</a></p>}
-            {data?.contact_phone && <p>Phone: <a className="text-brand underline" href={`tel:${data.contact_phone}`}>{data.contact_phone}</a></p>}
-            {data?.whatsapp && <p>WhatsApp: {data.whatsapp}</p>}
+        {section("benefits", "Benefits", "Why use it", list(BENEFITS), "bg-ivory")}
+        {section("services", "Services", "What we do for you", list(SERVICES))}
+        {section("pricing", "Pricing", "A price for your property", (
+          <p className="max-w-2xl whitespace-pre-line rounded-2xl border border-gold/40 bg-ivory p-8 text-lg leading-relaxed text-slate-700">{data?.pricing || "Ask us for a quotation for your property."}</p>
+        ))}
+        {section("contact", "Contact", "Talk to us", (
+          <div className="space-y-3 text-base">
+            {data?.contact_email && <p className="flex items-center gap-3"><Mail className="size-5 text-gold" aria-hidden="true" />Email: <a className="link" href={`mailto:${data.contact_email}`}>{data.contact_email}</a></p>}
+            {data?.contact_phone && <p className="flex items-center gap-3"><Phone className="size-5 text-gold" aria-hidden="true" />Phone: <a className="link" href={`tel:${data.contact_phone}`}>{data.contact_phone}</a></p>}
+            {data?.whatsapp && <p className="flex items-center gap-3"><MessageCircle className="size-5 text-gold" aria-hidden="true" />WhatsApp: {data.whatsapp}</p>}
             {data && !data.contact_email && !data.contact_phone && !data.whatsapp && <p className="text-slate-600">Contact details have not been published yet.</p>}
           </div>
-        ))}
+        ), "bg-canvas")}
       </main>
-      <footer className="border-t border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
-        {name} · <a className="underline" href="/privacy">Privacy policy</a> · <a className="underline" href="/terms">Terms of service</a>
+      <footer className="bg-ink px-5 py-10 text-center text-sm text-slate-400">
+        {name} · <a className="underline hover:text-white" href="/privacy">Privacy policy</a> · <a className="underline hover:text-white" href="/terms">Terms of service</a>
       </footer>
       <WhatsAppButton number={data?.whatsapp} />
-    </>
+    </div>
   );
 }

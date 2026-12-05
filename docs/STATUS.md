@@ -398,3 +398,18 @@ hold. The rooms of a booking cannot be swapped before arrival.
 
 **Limits:** never deployed to Render. Signed-in screens not checked by eye under the new security headers. The proxy
 header for visitor addresses must be confirmed after deploy. Free-plan limits are listed in RENDER.md.
+
+## Frontend redesign, several roles per person, simpler sign-in (2026-12-05)
+
+- New design system, navy sidebar shell, dashboards with charts, card and board views for modules, new public pages.
+- A person can hold several roles and works in one at a time (`POST /api/v1/auth/switch-role/`). Only the active role
+  grants anything; screens outside it are not opened. Assign with Staff accounts > Change roles.
+- Who may manage someone, two-step sign-in and withdrawal alerts consider every role the person holds.
+- Sign-in has no hotel field: the hotel comes from the link followed, else from the account. An email with accounts
+  at several hotels (same password) is asked which one. Password reset without a hotel mails each account.
+- Placeholders on typed fields, show/hide on password fields.
+- `auth/refresh/` answers 401, not 500, to an expired or foreign cookie.
+- Migration `accounts.0009_user_roles`.
+
+**Limits:** switching applies to the account, so every signed-in device follows. In-app notifications reach the active
+role only. Table sort and filter work on the loaded page. Inter is not bundled (the system font is used).

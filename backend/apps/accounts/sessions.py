@@ -6,7 +6,7 @@ token that replaced it is still unused and not revoked, so sign-out, password ch
 """
 from django.conf import settings
 from django.core.cache import cache
-from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.exceptions import TokenBackendError, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -43,7 +43,10 @@ def _remember(old, new):
 def _replace_lost(token):
     """A fresh pair for a token whose replacement never arrived, or TokenError."""
     old = RefreshToken(token, verify=False)
-    old.token_backend.decode(token, verify=True)  # signature and expiry
+    try:
+        old.token_backend.decode(token, verify=True)  # signature and expiry
+    except TokenBackendError as exc:
+        raise TokenError(str(exc)) from exc
     successor = cache.get(_key(old["jti"]))
     if not successor or _spent(successor):
         raise TokenError("Token is blacklisted")

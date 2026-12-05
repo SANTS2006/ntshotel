@@ -33,7 +33,7 @@ export function ChangeBooking({ booking, onDone, guest = false }: { booking: Row
       .catch((e) => (setError(e.message), setBusy(false)));
   };
   return (
-    <div className="space-y-2 rounded-lg border p-3 text-sm">
+    <div className="space-y-2 rounded-xl border border-line bg-canvas p-4 text-sm">
       <p>{asked.body.check_in} to {asked.body.check_out}, {asked.body.adults} adult(s), {asked.body.children} child(ren)</p>
       <p>New total <b>{q.currency} {q.new_total}</b> (was {q.old_total}). Paid {q.paid}.</p>
       {Number(q.balance) > 0 && <p>{guest ? "Still to pay" : "Balance to collect"}: {q.currency} {q.balance}</p>}

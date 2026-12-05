@@ -31,7 +31,6 @@ services:
       - {key: MONIME_SPACE_ID, sync: false}
       - {key: MONIME_WEBHOOK_SECRET, sync: false}
       - {key: GOOGLE_CLIENT_ID, sync: false}
-      - {key: GOOGLE_SITE_VERIFICATION, sync: false}
       - {key: R2_ACCOUNT_ID, sync: false}
       - {key: R2_ACCESS_KEY_ID, sync: false}
       - {key: R2_SECRET_ACCESS_KEY, sync: false}

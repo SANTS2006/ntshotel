@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { ResourcePage } from "./components/ResourcePage";
-import { Spinner } from "./components/ui";
+import { ConfirmHost, Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import { markPrivate } from "./lib/seo";
 import { RESOURCES } from "./modules";
@@ -32,8 +32,10 @@ const Withdrawals = page(() => import("./pages/Withdrawals"), "Withdrawals");
 /** Signed-in staff and platform administrators only. Guests belong on their hotel's pages. */
 function StaffOnly() {
   const { me, loading } = useAuth();
+  const { pathname, search } = useLocation();
   if (loading) return <Spinner />;
-  if (!me) return <Navigate to="/login" replace />;
+  // signing in again brings them back to the screen they were on
+  if (!me) return <Navigate to={pathname === "/app" ? "/login" : `/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   if (me.must_change_password) return <ChangePassword />;
   if (me.two_step_required && !me.mfa_enabled) return <Navigate to="/account" replace />;
   if (!me.role && !me.is_platform_admin) return <Navigate to={`/hotels/${me.tenant}`} replace />;
@@ -58,6 +60,8 @@ export function App() {
   const { pathname } = useLocation();
   useEffect(() => markPrivate(pathname), [pathname]);
   return (
+    <>
+    <ConfirmHost />
     <Routes>
       <Route path="/" element={<Platform />} />
       <Route path="/privacy" element={<PlatformLegal key="privacy" page="privacy" />} />
@@ -98,7 +102,14 @@ export function App() {
           <Route path=":module" element={<Module />} />
         </Route>
       </Route>
-      <Route path="*" element={<p className="p-6">Page not found.</p>} />
+      <Route path="*" element={
+        <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+          <p className="eyebrow">Error 404</p>
+          <h1 className="text-2xl font-semibold">Page not found.</h1>
+          <a className="link" href="/">Back to the home page</a>
+        </main>
+      } />
     </Routes>
+    </>
   );
 }

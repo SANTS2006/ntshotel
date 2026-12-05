@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { download, api, post, rows, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Button, ErrorNote, Form, Modal, Notice, PageHeader, Spinner, Table, label, useData } from "../components/ui";
+import { Button, Empty, ErrorNote, Form, Modal, Notice, PageHeader, Skeleton, Spinner, Stat, StatStrip, Table, label, useData } from "../components/ui";
 
 export function Shifts() {
   const { me, can } = useAuth();
@@ -17,7 +17,7 @@ export function Shifts() {
 
   return (
     <>
-      <PageHeader title="Cashier shift">
+      <PageHeader title="Cashier shift" description="Open the till, record what goes out, count and close.">
         {can("shifts.manage") && !mine && <Button onClick={() => setPanel({ kind: "open" })}>Open shift</Button>}
         {mine && (
           <>
@@ -28,14 +28,15 @@ export function Shifts() {
       </PageHeader>
       <ErrorNote message={error || failure} />
       {mine?.live_totals && (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          {Object.entries(mine.live_totals as Row).map(([k, v]) => (
-            <div key={k} className="card"><p className="text-sm text-slate-500">{label(k)}</p><p className="text-xl font-semibold">{String(v)}</p></div>
-          ))}
-        </div>
+        <section aria-label="Your open shift" className="mb-5">
+          <p className="eyebrow mb-2 flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />Your shift is open</p>
+          <StatStrip>
+            {Object.entries(mine.live_totals as Row).map(([k, v]) => <Stat key={k} title={label(k)} value={String(v)} />)}
+          </StatStrip>
+        </section>
       )}
-      {loading ? <Spinner /> : (
-        <Table data={list} columns={[
+      {loading ? <Skeleton /> : (
+        <Table title="Shifts" data={list} columns={[
           { key: "created_at", title: "Opened" }, { key: "cashier" }, { key: "status" }, { key: "opening_balance" }, { key: "expected_balance" },
           { key: "actual_balance" }, { key: "discrepancy" },
         ]} actions={(s) => (can("payments.view_all") && s.status === "closed" ? <Button variant="secondary" onClick={() => approve(s)}>Approve</Button> : null)} />
@@ -72,39 +73,51 @@ export function Reports() {
 
   return (
     <>
-      <PageHeader title="Reports">
+      <PageHeader title="Reports" description="Pick a report, set the dates, then read it here or download it.">
         {name && ["csv", "xlsx", "pdf"].map((fmt) => (
           <Button key={fmt} variant="secondary" onClick={() => save(fmt)}><Download className="size-4" /> {fmt.toUpperCase()}</Button>
         ))}
       </PageHeader>
-      <div className="card mb-4 flex flex-wrap items-end gap-3">
-        <label className="min-w-56 flex-1 text-sm">Report
-          <select className="input" value={name} onChange={(e) => setName(e.target.value)}>
-            <option value="">Select…</option>
-            {list.data?.map((r) => <option key={r.report} value={r.report}>{r.title}</option>)}
-          </select>
-        </label>
-        {(["start", "end"] as const).map((key) => (
-          <label key={key} className="text-sm">{key === "start" ? "From" : "To"}
-            <input type="date" className="input" value={range[key]} onChange={(e) => setRange({ ...range, [key]: e.target.value })} />
+      <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside className="panel p-3">
+          <label className="block text-sm font-medium lg:hidden">Report
+            <select className="input mt-1" value={name} onChange={(e) => setName(e.target.value)}>
+              <option value="">Select…</option>
+              {list.data?.map((r) => <option key={r.report} value={r.report}>{r.title}</option>)}
+            </select>
           </label>
-        ))}
-      </div>
-      <ErrorNote message={list.error || report.error || failure} />
-      {report.loading && <Spinner />}
-      {name && report.data && (
-        <>
-          <p className="mb-2 text-sm text-slate-500">{report.data.title} · {report.data.from} to {report.data.to}</p>
-          <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {Object.entries(report.data.summary as Row).filter(([k]) => k !== "note").map(([k, v]) => (
-              <div key={k} className="card"><p className="text-sm text-slate-500">{label(k)}</p><p className="text-xl font-semibold">{String(v)}</p></div>
+          <nav aria-label="Reports" className="max-h-[70vh] overflow-y-auto max-lg:hidden">
+            {list.loading && <Spinner />}
+            {list.data?.map((r) => (
+              <button key={r.report} type="button" aria-pressed={name === r.report} onClick={() => setName(r.report)}
+                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${name === r.report ? "bg-ink font-medium text-white" : "text-slate-600 hover:bg-slate-100 hover:text-ink"}`}>{r.title}</button>
             ))}
+          </nav>
+        </aside>
+        <div className="min-w-0 space-y-4">
+          <div className="panel flex flex-wrap items-end gap-3 p-3">
+            {(["start", "end"] as const).map((key) => (
+              <label key={key} className="text-xs font-medium text-slate-500">{key === "start" ? "From" : "To"}
+                <input type="date" className="input mt-1 !w-44" value={range[key]} onChange={(e) => setRange({ ...range, [key]: e.target.value })} />
+              </label>
+            ))}
+            {report.data && <p className="ml-auto text-sm text-slate-500">{report.data.title} · {report.data.from} to {report.data.to}</p>}
           </div>
-          {report.data.summary.note && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{report.data.summary.note}</p>}
-          <Table data={report.data.rows.map((r: unknown[]) => Object.fromEntries(r.map((v, i) => [String(i), v])))}
-            columns={report.data.columns.map((title: string, i: number) => ({ key: String(i), title }))} />
-        </>
-      )}
+          <ErrorNote message={list.error || report.error || failure} />
+          {report.loading && <Skeleton />}
+          {!name && !list.error && <Empty title="Choose a report to see it." />}
+          {name && report.data && (
+            <>
+              <StatStrip>
+                {Object.entries(report.data.summary as Row).filter(([k]) => k !== "note").map(([k, v]) => <Stat key={k} title={label(k)} value={String(v)} />)}
+              </StatStrip>
+              {report.data.summary.note && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">{report.data.summary.note}</p>}
+              <Table data={report.data.rows.map((r: unknown[]) => Object.fromEntries(r.map((v, i) => [String(i), v])))}
+                columns={report.data.columns.map((title: string, i: number) => ({ key: String(i), title }))} />
+            </>
+          )}
+        </div>
+      </div>
     </>
   );
 }
@@ -114,9 +127,9 @@ export function Policies() {
   const [saved, setSaved] = useState(false);
   if (!data) return error ? <ErrorNote message={error} /> : <Spinner />;
   return (
-    <div className="max-w-lg">
-      <h2 className="mb-3 font-semibold">Cancellation policy</h2>
-      <div className="card space-y-3">
+    <section className="max-w-2xl">
+      <h2 className="section-title mb-3">Cancellation policy</h2>
+      <div className="card space-y-4">
         <p className="text-sm text-slate-600">Fees are a share of the booking total. They apply to confirmed bookings; unpaid online holds cancel free.</p>
         {saved && <Notice>Policy saved.</Notice>}
         <Form submit="Save policy" initial={data} fields={[
@@ -125,6 +138,6 @@ export function Policies() {
           { name: "no_show_fee_percent", type: "money", required: true, label: "No-show fee (%)" },
         ]} onSubmit={(v) => api("hotel/policies/", { method: "PUT", body: v }).then(() => (setSaved(true), reload()))} />
       </div>
-    </div>
+    </section>
   );
 }

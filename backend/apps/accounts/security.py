@@ -54,7 +54,7 @@ class _Public(APIView):
 
 class ResetRequestInput(serializers.Serializer):
     email = serializers.EmailField()
-    tenant = serializers.SlugField(required=False, allow_blank=True, default="")  # empty = platform administrator
+    tenant = serializers.SlugField(required=False, allow_blank=True, default="")  # a hotel, "platform", or empty for all
 
 
 class PasswordResetRequestView(_Public):
@@ -68,22 +68,36 @@ class PasswordResetRequestView(_Public):
         if cache.get(key):
             return answer
         cache.set(key, 1, RESET_COOLDOWN_SECONDS)
-        tenant = Tenant.objects.filter(slug=slug).first() if slug else None
-        if slug and (tenant is None or not tenant.is_operational):
-            return answer
-        user = User.objects.filter(tenant=tenant, email=email, is_active=True).first()
-        if user is None or (tenant is None and not user.is_platform_admin):
-            return answer
-        if user.must_change_password and user.temp_password_expires_at and user.temp_password_expires_at < timezone.now():
-            return answer  # an expired invitation is renewed by an administrator, not by a reset
-        raw = PasswordResetToken.issue(user, settings.PASSWORD_RESET_TTL_MINUTES)
-        link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw}"
-        _email(user, "reset your password",
-               f'<p><a href="{escape(link)}">Choose a new password</a></p>'
-               f"<p>The link works once and expires in {settings.PASSWORD_RESET_TTL_MINUTES} minutes. "
-               f"If you didn't ask for it, ignore this email: your password has not changed.</p>")
-        log_action("auth.password_reset_requested", request=request, user=user, tenant=tenant)
+        if slug and slug != "platform":
+            tenant = Tenant.objects.filter(slug=slug).first()
+            if tenant is None or not tenant.is_operational:
+                return answer
+            users = User.objects.filter(tenant=tenant, email=email, is_active=True)
+        else:
+            users = User.objects.filter(email=email, is_active=True)
+            if slug == "platform":
+                users = users.filter(tenant=None, is_platform_admin=True)
+        # no hotel named: one link per account with this email; each message names its hotel
+        for user in users.select_related("tenant").order_by("date_joined")[:10]:
+            _send_reset(request, user)
         return answer
+
+
+def _send_reset(request, user):
+    if user.tenant_id is None:
+        if not user.is_platform_admin:
+            return
+    elif not user.tenant.is_operational:
+        return
+    if user.must_change_password and user.temp_password_expires_at and user.temp_password_expires_at < timezone.now():
+        return  # an expired invitation is renewed by an administrator, not by a reset
+    raw = PasswordResetToken.issue(user, settings.PASSWORD_RESET_TTL_MINUTES)
+    link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw}"
+    _email(user, "reset your password",
+           f'<p><a href="{escape(link)}">Choose a new password</a></p>'
+           f"<p>The link works once and expires in {settings.PASSWORD_RESET_TTL_MINUTES} minutes. "
+           f"If you didn't ask for it, ignore this email: your password has not changed.</p>")
+    log_action("auth.password_reset_requested", request=request, user=user, tenant=user.tenant)
 
 
 class ResetConfirmInput(serializers.Serializer):

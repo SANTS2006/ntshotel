@@ -87,8 +87,9 @@ def balance(tenant, account):
 def _tell(withdrawal, subject, intro):
     """Everyone who may withdraw hears about every withdrawal, so one made without them knowing is noticed."""
     holders = [u for u in User.objects.filter(tenant=withdrawal.tenant, is_active=True, is_customer=False,
-                                              branch__isnull=True, role__isnull=False).select_related("role")
-               if u.has_role_permission("payments.withdraw")]
+                                              branch__isnull=True, role__isnull=False).select_related("role").prefetch_related("roles")
+               # by any role they can switch into: a security notice must not depend on which one is active
+               if any("payments.withdraw" in (r.permissions or []) for r in u.assigned_roles())]
     amount = f"{withdrawal.currency} {withdrawal.amount}"
     deliver([Notification(tenant=withdrawal.tenant, user=u, kind="withdrawal", title=f"{subject}: {amount}"[:150],
                           body=withdrawal.number) for u in holders], skip=("email",))

@@ -1,10 +1,11 @@
 /** Staff screen: the words and photos on the hotel's public website. */
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
 import { api, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ResourcePage } from "../components/ResourcePage";
-import { ErrorNote, Form, Notice, PageHeader, Spinner, useData, type Field } from "../components/ui";
+import { ErrorNote, Form, Notice, PageHeader, Section, Skeleton, Tabs, buttonClass, useData, type Field } from "../components/ui";
 
 const area = (name: string, label: string, help?: string): Field => ({ name, label, type: "textarea", help });
 
@@ -33,35 +34,37 @@ export function Website() {
   const { me, can } = useAuth();
   const { data, error, reload } = useData<Row>("hotel/website/");
   const [saved, setSaved] = useState("");
+  const [tab, setTab] = useState("about");
   const save = (section: string) => async (values: Row) => {
     setSaved("");
     await api("hotel/website/", { method: "PATCH", body: values });
     setSaved(section);
     reload();
   };
+  const tabs = [{ value: "about", label: "About the hotel" }, { value: "policies", label: "Policies" },
+    ...(can("website.manage") ? [{ value: "photos", label: "Gallery photos" }] : [])];
 
   return (
-    <div className="space-y-8">
-      <PageHeader title="Website" />
-      <p className="text-sm text-slate-600">
-        <Link className="text-brand underline" to={`/hotels/${me!.tenant}`}>View the website</Link>. Colours, logo and contact details are under Settings.
-      </p>
-      {!data ? (error ? <ErrorNote message={error} /> : <Spinner />) : (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="card">
-            <h2 className="mb-3 font-semibold">About the hotel</h2>
-            {saved === "about" && <Notice>Saved.</Notice>}
-            <Form submit="Save pages" initial={data} fields={ABOUT} onSubmit={save("about")} />
-          </section>
-          <section className="card">
-            <h2 className="mb-3 font-semibold">Policies</h2>
-            <p className="mb-2 text-sm text-slate-600">Write your own. The cancellation policy page comes from the terms set under Settings.</p>
-            {saved === "policies" && <Notice>Saved.</Notice>}
-            <Form submit="Save policies" initial={data} fields={POLICY} onSubmit={save("policies")} />
-          </section>
-        </div>
-      )}
-      {can("website.manage") && <ResourcePage resource={PHOTOS} />}
-    </div>
+    <>
+      <PageHeader title="Website" description="The words and photos guests see. Colours, logo and contact details are under Settings.">
+        <Link className={buttonClass("secondary")} to={`/hotels/${me!.tenant}`}><ExternalLink className="size-4" aria-hidden="true" /> View the website</Link>
+      </PageHeader>
+      <Tabs label="Website" tabs={tabs} value={tab} onChange={(t) => (setTab(t), setSaved(""))} />
+      <div className="mt-6">
+        {tab === "photos" ? <ResourcePage embedded resource={PHOTOS} />
+          : !data ? (error ? <ErrorNote message={error} /> : <Skeleton />)
+          : tab === "about" ? (
+            <Section title="About the hotel" description="Leave a box empty to hide that part of your website.">
+              {saved === "about" && <Notice>Saved.</Notice>}
+              <Form submit="Save pages" initial={data} fields={ABOUT} onSubmit={save("about")} />
+            </Section>
+          ) : (
+            <Section title="Policies" description="Write your own. The cancellation policy page comes from the terms set under Settings.">
+              {saved === "policies" && <Notice>Saved.</Notice>}
+              <Form submit="Save policies" initial={data} fields={POLICY} onSubmit={save("policies")} />
+            </Section>
+          )}
+      </div>
+    </>
   );
 }

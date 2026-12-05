@@ -90,7 +90,7 @@ def test_reset_changes_the_password_once_and_ends_sessions(hotel, outbox):
 
 def test_reset_answers_the_same_and_sends_nothing_for_unknown_or_closed_accounts(hotel, outbox):
     tenant, owner = hotel
-    answers = [ask("nobody@palm.test"), ask(tenant="no-such-hotel"), ask(tenant="")]  # not a platform admin
+    answers = [ask("nobody@palm.test"), ask(tenant="no-such-hotel"), ask(tenant="platform")]  # not a platform admin
     owner.is_active = False
     owner.save()
     cache.clear()

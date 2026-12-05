@@ -1,6 +1,6 @@
 /** Screens that are a list, a create form and row actions. Field names match the API (see /api/docs/). */
 import type { Resource } from "./components/ResourcePage";
-import type { Field } from "./components/ui";
+import { label, type Field } from "./components/ui";
 import type { Row } from "./lib/api";
 
 const f = (name: string, extra: Partial<Field> = {}): Field => ({ name, ...extra });
@@ -257,9 +257,12 @@ export const RESOURCES: Resource[] = [
   }),
   resource({
     slug: "staff", title: "Staff accounts", group: "People", endpoint: "staff/", perms: ["staff.manage"],
-    columns: cols("full_name email role is_active must_change_password"),
-    create: { label: "Invite", fields: [req("full_name"), req("email", { type: "email" }), f("phone"), ref("role", "roles/", undefined, { required: true, valueKey: "code" }), branch] },
+    columns: [...cols("full_name email"), { key: "roles", render: (r) => (r.roles ?? [r.role]).filter(Boolean).map((code: string) => label(code)).join(", ") }, ...cols("is_active must_change_password")],
+    create: { label: "Invite", fields: [req("full_name"), req("email", { type: "email" }), f("phone"), ref("role", "roles/", undefined, { required: true, valueKey: "code" }),
+      f("extra_roles", { type: "multiref", endpoint: "roles/", valueKey: "code", label: "Other roles they can switch to" }), branch] },
     actions: [
+      { label: "Change roles", path: "roles/", initial: (r) => ({ roles: r.roles }),
+        fields: [f("roles", { type: "multiref", endpoint: "roles/", valueKey: "code", required: true, help: "They work in one of these at a time and switch between them." })] },
       { label: "Resend invitation", path: "resend-invitation/", show: (r) => r.must_change_password },
       { label: "Reset two-step", path: "reset-two-step/", danger: true, show: (r) => r.mfa_enabled },
       { label: "Deactivate", path: "deactivate/", danger: true, show: (r) => r.is_active },

@@ -1,19 +1,14 @@
 /** What a signed-in person manages for themselves: details, password, two-step sign-in and other sessions. */
-import { useState, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { api, post } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Button, ErrorNote, Form, Notice, Spinner } from "../components/ui";
+import { BrandLogo } from "../components/Brand";
+import { Avatar, Button, ErrorNote, Form, Notice, Section, Spinner } from "../components/ui";
 import { ChangePassword } from "./Auth";
 import { MyData } from "./GuestPrivacy";
 import { NotificationChoices } from "./NotificationChoices";
-
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="card space-y-3 p-4">
-    <h2 className="font-semibold">{title}</h2>
-    {children}
-  </section>
-);
 
 function TwoStep() {
   const { me, reload } = useAuth();
@@ -88,52 +83,63 @@ export function Account() {
   };
 
   return (
-    <main className="mx-auto max-w-lg space-y-4 p-4">
-      <Link className="text-sm text-brand underline" to={home}>Back</Link>
-      <h1 className="text-2xl font-semibold">Your account</h1>
-      {me.two_step_required && !me.mfa_enabled && (
-        <Notice>Your role requires two-step sign-in. Turn it on below to continue.</Notice>
-      )}
-      <p className="text-sm text-slate-600">{me.email}</p>
-      <Section title="Your details">
-        {saved && <Notice>{saved}</Notice>}
-        <Form submit="Save details" initial={{ full_name: me.full_name, phone: me.phone ?? "" }} fields={[
-          { name: "full_name", required: true },
-          { name: "phone", help: "With the country code, like +232 76 123456, if you want texts." },
-        ]} onSubmit={async (v) => {
-          await api("auth/me/", { method: "PATCH", body: v });
-          await reload();
-          setSaved("Saved.");
-        }} />
-      </Section>
-      {!me.is_platform_admin && (
-        <Section title="Notifications">
-          <NotificationChoices phone={me.phone ?? ""} />
+    <div className="min-h-screen">
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+          <Link className="link inline-flex items-center gap-2 text-sm" to={home}><ArrowLeft className="size-4" aria-hidden="true" />Back</Link>
+          <BrandLogo className="size-9" />
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="mb-8 flex items-center gap-4">
+          <Avatar name={me.full_name || me.email} className="size-14 !bg-ink !text-base !text-white" />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">Your account</h1>
+            <p className="break-all text-sm text-slate-500">{me.email}</p>
+          </div>
+        </div>
+        {me.two_step_required && !me.mfa_enabled && (
+          <div className="mb-6"><Notice>Your role requires two-step sign-in. Turn it on below to continue.</Notice></div>
+        )}
+        <Section title="Your details" description="How your name appears, and where texts reach you.">
+          {saved && <Notice>{saved}</Notice>}
+          <Form submit="Save details" initial={{ full_name: me.full_name, phone: me.phone ?? "" }} fields={[
+            { name: "full_name", required: true },
+            { name: "phone", help: "With the country code, like +232 76 123456, if you want texts." },
+          ]} onSubmit={async (v) => {
+            await api("auth/me/", { method: "PATCH", body: v });
+            await reload();
+            setSaved("Saved.");
+          }} />
         </Section>
-      )}
-      {me.tenant && !me.role && !me.is_platform_admin && (
-        <Section title="Your data">
-          <MyData />
+        {!me.is_platform_admin && (
+          <Section title="Notifications" description="Where else you want a copy.">
+            <NotificationChoices phone={me.phone ?? ""} />
+          </Section>
+        )}
+        {me.tenant && !me.role && !me.is_platform_admin && (
+          <Section title="Your data" description="What this hotel holds about you.">
+            <MyData />
+          </Section>
+        )}
+        <Section title="Password" description="Changing it signs you out on every device.">
+          <Form submit="Change password" fields={[
+            { name: "old_password", label: "Current password", type: "password", required: true },
+            { name: "new_password", type: "password", required: true, help: "At least 10 characters." },
+          ]} onSubmit={async (v) => {
+            await post("auth/change-password/", v);
+            leave();
+          }} />
         </Section>
-      )}
-      <Section title="Password">
-        <p className="text-sm text-slate-600">Changing it signs you out on every device.</p>
-        <Form submit="Change password" fields={[
-          { name: "old_password", label: "Current password", type: "password", required: true },
-          { name: "new_password", type: "password", required: true, help: "At least 10 characters." },
-        ]} onSubmit={async (v) => {
-          await post("auth/change-password/", v);
-          leave();
-        }} />
-      </Section>
-      <Section title="Two-step sign-in">
-        <TwoStep />
-      </Section>
-      <Section title="Other devices">
-        <p className="text-sm text-slate-600">Lost a phone or used a shared computer? Sign out everywhere, including here.</p>
-        <Button variant="danger" onClick={() => post("auth/logout-all/").then(leave).catch((e) => setError(e.message))}>Sign out everywhere</Button>
-        <ErrorNote message={error} />
-      </Section>
-    </main>
+        <Section title="Two-step sign-in" description="A code from your phone as well as your password.">
+          <TwoStep />
+        </Section>
+        <Section title="Other devices" description="Lost a phone or used a shared computer?">
+          <p className="text-sm text-slate-600">Sign out everywhere, including here.</p>
+          <Button variant="danger" onClick={() => post("auth/logout-all/").then(leave).catch((e) => setError(e.message))}>Sign out everywhere</Button>
+          <ErrorNote message={error} />
+        </Section>
+      </main>
+    </div>
   );
 }

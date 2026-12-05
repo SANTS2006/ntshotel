@@ -65,6 +65,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     tenant = models.ForeignKey("tenants.Tenant", null=True, blank=True, on_delete=models.PROTECT, related_name="users")
     branch = models.ForeignKey("tenants.Branch", null=True, blank=True, on_delete=models.PROTECT, related_name="users")
     role = models.ForeignKey(Role, null=True, blank=True, on_delete=models.PROTECT, related_name="users")
+    # every role this person may act in; `role` is the one they are acting in now, and the only one that grants anything
+    roles = models.ManyToManyField(Role, blank=True, related_name="holders")
     full_name = models.CharField(max_length=200, blank=True)
     phone = models.CharField(max_length=30, blank=True)
     avatar = models.ImageField(upload_to="avatars", blank=True, validators=[validate_image_upload])
@@ -110,7 +112,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     def two_step_required(self):
         if self.is_platform_admin:
             return settings.REQUIRE_PLATFORM_ADMIN_TWO_STEP
-        return bool(self.role_id and self.role.require_two_step)
+        # any role they can switch into counts, so a quieter role cannot be used to skip the rule
+        return bool(self.role_id and (self.role.require_two_step or self.roles.filter(require_two_step=True).exists()))
+
+    def assigned_roles(self):
+        """Every role this person can switch between, the active one included."""
+        listed = list(self.roles.all())
+        if self.role_id and all(r.pk != self.role_id for r in listed):
+            listed.append(self.role)  # accounts that only ever had one role
+        return sorted(listed, key=lambda r: r.name)
 
     def has_role_permission(self, codename):
         if self.is_platform_admin:

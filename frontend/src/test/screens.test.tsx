@@ -347,3 +347,56 @@ describe("public websites", () => {
     expect(await screen.findByText(/at least 2 day\(s\) before arrival/)).toBeTruthy();
   });
 });
+
+describe("roles and sign-in", () => {
+  const roles = [{ code: "receptionist", name: "Receptionist" }, { code: "housekeeping_staff", name: "Housekeeping Staff" }];
+
+  it("shows only what the active role may do, and switches", async () => {
+    const calls = fakeApi({
+      ...shell,
+      "GET auth/me/": me(["rooms.view"], { role: "receptionist", roles }),
+      "GET dashboard/": { cards: [] },
+      "POST auth/switch-role/": me([], { role: "housekeeping_staff", roles }),
+    });
+    open("/app");
+    const user = userEvent.setup();
+    expect(await screen.findByRole("link", { name: "Rooms" })).toBeTruthy();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Active role" }), "housekeeping_staff");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Rooms" })).toBeNull());
+    expect(calls.find((c) => c.path === "auth/switch-role/")!.body).toEqual({ role: "housekeeping_staff" });
+  });
+
+  it("does not open a screen the active role does not have", async () => {
+    const calls = fakeApi({ ...shell, "GET auth/me/": me(["rooms.view"]) });
+    open("/app/reservations");
+    expect(await screen.findByText("This screen is not part of your current role.")).toBeTruthy();
+    expect(calls.some((c) => c.path.startsWith("reservations/"))).toBe(false);
+  });
+
+  it("asks which hotel only when the account is at several, and can show the password", async () => {
+    const hotels = [{ slug: "palm", name: "Palm Hotel" }, { slug: "reef", name: "Reef Hotel" }];
+    const calls = fakeApi({
+      ...shell,
+      "POST auth/login/": () => respond(409, { error: { code: "choose_hotel", detail: "Choose.", hotels } }),
+      "GET auth/google/config/": { client_id: "" },
+    });
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    expect(screen.queryByLabelText(/hotel code/i)).toBeNull();
+    await user.type(await screen.findByPlaceholderText("Enter your email"), "s@x.test");
+    const password = screen.getByPlaceholderText<HTMLInputElement>("Enter your password");
+    await user.type(password, "secret-value");
+    expect(password.type).toBe("password");
+    await user.click(screen.getByRole("button", { name: "Show characters" }));
+    expect(password.type).toBe("text");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(await screen.findByRole("button", { name: "Reef Hotel" }));
+    expect(calls.filter((c) => c.path === "auth/login/").at(-1)!.body).toMatchObject({ tenant: "reef" });
+  });
+});

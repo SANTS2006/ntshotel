@@ -31,8 +31,12 @@ def _lock_key(tenant_slug, email, ip):
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
-    tenant = serializers.SlugField(required=False, allow_blank=True)  # hotel slug; empty = platform login
+    # hotel slug, "platform", or empty to work it out from the account
+    tenant = serializers.SlugField(required=False, allow_blank=True)
     otp = serializers.CharField(required=False, allow_blank=True, max_length=40, write_only=True)  # two-step code
+
+
+MAX_ACCOUNTS_PER_EMAIL = 10
 
 
 class LoginView(APIView):
@@ -49,15 +53,34 @@ class LoginView(APIView):
         if cache.get(key, 0) >= settings.LOGIN_MAX_ATTEMPTS:
             return _fail("Too many failed attempts. Try again later.", status.HTTP_429_TOO_MANY_REQUESTS)
 
-        tenant = None
-        if slug:
+        tenant, failed_keys = None, {key}
+        if slug and slug != "platform":
             tenant = Tenant.objects.filter(slug=slug).first()
             if tenant is None:
                 cache.set(key, cache.get(key, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
                 return _fail()
-        user = authenticate(request, email=email, password=password, tenant=tenant)
+        if slug:
+            user = authenticate(request, email=email, password=password, tenant=tenant)
+        else:
+            # no hotel named: try this email's accounts. A guess counts against each of them, and a locked one stays shut.
+            accounts = list(User.objects.filter(email=email.lower()).select_related("tenant")
+                            .order_by("date_joined")[:MAX_ACCOUNTS_PER_EMAIL])
+            if not accounts:
+                User().set_password(password)  # equalize timing
+            keys = {a.pk: _lock_key(a.tenant.slug if a.tenant_id else None, email, client_ip(request)) for a in accounts}
+            failed_keys |= set(keys.values())
+            matches = [found for a in accounts if cache.get(keys[a.pk], 0) < settings.LOGIN_MAX_ATTEMPTS
+                       and (found := authenticate(request, email=email, password=password, tenant=a.tenant))]
+            if len(matches) > 1:
+                # only someone who knows the password learns where the email has accounts
+                return Response({"error": {"code": "choose_hotel", "detail": "Choose which account to open.", "hotels": [
+                    {"slug": m.tenant.slug, "name": m.tenant.name} if m.tenant_id
+                    else {"slug": "platform", "name": "Platform administration"} for m in matches]}}, status=409)
+            user = matches[0] if matches else None
+            tenant = user.tenant if user else None
         if user is None:
-            cache.set(key, cache.get(key, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
+            for each in failed_keys:
+                cache.set(each, cache.get(each, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
             log_action("auth.login_failed", request=request, tenant=tenant, new={"email": email})
             return _fail()
         if user.is_customer and not user.email_verified:
@@ -72,6 +95,7 @@ class LoginView(APIView):
                 log_action("auth.mfa_failed", request=request, user=user, tenant=tenant)
             return refused
         cache.delete(key)
+        cache.delete(_lock_key(tenant.slug if tenant else None, email, client_ip(request)))
         refresh = RefreshToken.for_user(user)
         refresh["tenant"] = str(user.tenant_id) if user.tenant_id else None
         user.last_login = timezone.now()
@@ -167,6 +191,31 @@ class ActivateView(APIView):
         return Response({"detail": "Account activated. Log in with your temporary password."})
 
 
+class SwitchRoleInput(serializers.Serializer):
+    role = serializers.SlugField()
+
+
+class SwitchRoleView(APIView):
+    """Act in another of your own roles. Permissions follow the active role, on this and every other device."""
+    serializer_class = SwitchRoleInput  # for the API docs
+
+    def post(self, request):
+        s = SwitchRoleInput(data=request.data)
+        s.is_valid(raise_exception=True)
+        user = request.user
+        role = next((r for r in user.assigned_roles() if r.code == s.validated_data["role"]), None)
+        if role is None:
+            return Response({"error": {"code": "not_your_role", "detail": "You do not have that role."}}, status=403)
+        previous = user.role
+        if role.pk != previous.pk:
+            user.roles.add(previous)  # so the way back is kept for accounts that only had `role` set
+            user.role = role
+            user.save(update_fields=["role"])
+            log_action("auth.role_switched", request=request, resource=user,
+                       previous={"role": previous.code}, new={"role": role.code})
+        return MeView().get(request)
+
+
 class ProfileInput(serializers.Serializer):
     full_name = serializers.CharField(required=False, max_length=200)
     phone = serializers.RegexField(r"^\+?[0-9 ()-]{6,20}$", required=False, allow_blank=True)
@@ -196,6 +245,8 @@ class MeView(APIView):
             "tenant": u.tenant.slug if u.tenant_id else None,
             "branch": str(u.branch_id) if u.branch_id else None,
             "role": u.role.code if u.role_id else None,
+            "role_name": u.role.name if u.role_id else None,
+            "roles": [{"code": r.code, "name": r.name} for r in u.assigned_roles()],
             "permissions": sorted(u.role.permissions) if u.role_id else [],
             "is_platform_admin": u.is_platform_admin,
             "must_change_password": u.must_change_password,

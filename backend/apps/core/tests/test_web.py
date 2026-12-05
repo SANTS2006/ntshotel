@@ -59,10 +59,9 @@ def test_app_addresses_get_the_app_and_stay_out_of_search(client, site):
 
 @pytest.mark.django_db
 def test_the_public_home_page_describes_itself(client, site):
-    site.GOOGLE_SITE_VERIFICATION = "abc123"
     html = client.get("/").content.decode()
     assert f'<link rel="canonical" href="{SITE}/">' in html
-    assert f'content="{SITE}/og-image.png"' in html and 'content="abc123"' in html
+    assert f'content="{SITE}/og-image.png"' in html
     data = json.loads(html.split('<script type="application/ld+json">')[1].split("</script>")[0])
     assert {item["@type"] for item in data["@graph"]} == {"Organization", "WebSite", "SoftwareApplication"}
 
