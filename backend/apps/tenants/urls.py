@@ -1,0 +1,21 @@
+from django.urls import path
+from rest_framework.routers import DefaultRouter
+
+from . import website
+from .views import BranchViewSet, DepartmentViewSet, HotelPolicyView, HotelSettingsView, PublicTenantView, TenantViewSet
+
+router = DefaultRouter()
+router.register("tenants", TenantViewSet, basename="tenant")
+router.register("branches", BranchViewSet, basename="branch")
+router.register("departments", DepartmentViewSet, basename="department")
+router.register("website-photos", website.HotelPhotoViewSet, basename="website-photo")
+
+urlpatterns = [path("public/hotels/<slug:slug>/", PublicTenantView.as_view()), path("hotel/policies/", HotelPolicyView.as_view()),
+               path("hotel/settings/", HotelSettingsView.as_view()),
+               path("hotel/website/", website.WebsiteContentView.as_view()),
+               path("public/platform/", website.PublicPlatformView.as_view()),
+               path("public/platform/pages/<slug:key>/", website.PublicPlatformPageView.as_view()),
+               path("platform/pages/<slug:key>/", website.PlatformPageView.as_view()),
+               path("public/hotels/<slug:slug>/website/", website.PublicWebsiteView.as_view()),
+               path("public/hotels/<slug:slug>/rooms/", website.PublicRoomsView.as_view()),
+               path("public/hotels/<slug:slug>/rooms/<uuid:pk>/", website.PublicRoomView.as_view())] + router.urls

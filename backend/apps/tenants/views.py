@@ -1,0 +1,150 @@
+from decimal import Decimal
+
+from django.shortcuts import get_object_or_404
+from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.audit_logs.service import log_action
+from apps.core.api import PERMS
+from apps.core.permissions import HasTenantPermission, IsPlatformAdmin, PasswordChangeNotPending
+from apps.core.scoping import TenantScopedViewSet
+from apps.reservations.services import cancellation_policy
+
+from .models import Branch, Department, Tenant
+from .settings_api import HotelSettingsView  # noqa: F401
+from .serializers import (BranchSerializer, DepartmentSerializer, PublicTenantSerializer, TenantOnboardSerializer,
+                          TenantSerializer, PaymentAccountInput)
+from .services import onboard_tenant
+
+
+class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Platform-admin only: register, inspect, edit, suspend/activate hotels."""
+    queryset = Tenant.objects.all().order_by("-created_at")
+    permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_serializer_class(self):
+        return TenantOnboardSerializer if self.action == "create" else TenantSerializer
+
+    def create(self, request):
+        ser = TenantOnboardSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = dict(ser.validated_data)
+        admin = {k: d.pop(k) for k in ("admin_name", "admin_email", "admin_phone") if k in d}
+        try:
+            tenant, _ = onboard_tenant(data=d, admin_name=admin["admin_name"], admin_email=admin["admin_email"],
+                                       admin_phone=admin.get("admin_phone", ""), request=request)
+        except ValueError as e:
+            return Response({"error": {"code": "invalid", "detail": {"slug": [str(e)]}}}, status=400)
+        return Response(TenantSerializer(tenant).data, status=status.HTTP_201_CREATED)
+
+    def perform_update(self, serializer):
+        before = TenantSerializer(serializer.instance).data
+        obj = serializer.save()
+        log_action("tenant.updated", request=self.request, tenant=obj, resource=obj, previous=before, new=serializer.data)
+
+    def _set_status(self, request, pk, new_status):
+        tenant = get_object_or_404(Tenant, pk=pk)
+        old = tenant.status
+        tenant.status = new_status
+        tenant.save(update_fields=["status", "updated_at"])
+        log_action(f"tenant.{new_status}", request=request, tenant=tenant, resource=tenant,
+                   previous={"status": old}, new={"status": new_status})
+        return Response(TenantSerializer(tenant).data)
+
+    @action(detail=True, methods=["post"], url_path="payment-account")
+    def payment_account(self, request, pk=None):
+        """Which Monime financial account is this hotel's, and what may be sent out of it."""
+        tenant = get_object_or_404(Tenant, pk=pk)
+        s = PaymentAccountInput(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        account = d["financial_account_id"]
+        if account and Tenant.objects.filter(settings__monime_financial_account_id=account).exclude(pk=tenant.pk).exists():
+            return Response({"error": {"code": "invalid", "detail": {"financial_account_id": [
+                "That account already belongs to another hotel."]}}}, status=400)
+        if not account and (d["payouts_enabled"] or d["withdrawals_enabled"]):
+            return Response({"error": {"code": "invalid", "detail": {"financial_account_id": [
+                "Give the hotel's account before switching on payouts or withdrawals."]}}}, status=400)
+        keys = ("monime_financial_account_id", "monime_payouts_enabled", "monime_withdrawals_enabled")
+        before = {k: tenant.settings.get(k) for k in keys}
+        after = dict(zip(keys, (account, d["payouts_enabled"], d["withdrawals_enabled"])))
+        tenant.settings = {**tenant.settings, **after}
+        tenant.save(update_fields=["settings", "updated_at"])
+        log_action("tenant.payment_account_changed", request=request, tenant=tenant, resource=tenant,
+                   previous=before, new=after)
+        return Response(TenantSerializer(tenant).data)
+
+    @action(detail=True, methods=["post"])
+    def suspend(self, request, pk=None):
+        return self._set_status(request, pk, Tenant.Status.SUSPENDED)
+
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        return self._set_status(request, pk, Tenant.Status.ACTIVE)
+
+    @action(detail=True, methods=["post"])
+    def deactivate(self, request, pk=None):
+        return self._set_status(request, pk, Tenant.Status.DEACTIVATED)
+
+
+class PublicTenantView(APIView):
+    """Public hotel profile by slug; tenant is resolved server-side from the URL, active tenants only."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, slug):
+        tenant = get_object_or_404(Tenant, slug=slug, status=Tenant.Status.ACTIVE)
+        return Response(PublicTenantSerializer(tenant, context={"request": request}).data)
+
+
+class BranchViewSet(TenantScopedViewSet):
+    base_queryset = Branch.objects.all().order_by("name")
+    serializer_class = BranchSerializer
+    permission_classes = [IsAuthenticated, PasswordChangeNotPending, HasTenantPermission]
+    required_permission = {"list": "rooms.view", "retrieve": "rooms.view", "*": "branches.manage"}
+
+
+class DepartmentViewSet(TenantScopedViewSet):
+    base_queryset = Department.objects.all().order_by("name")
+    serializer_class = DepartmentSerializer
+    permission_classes = [IsAuthenticated, PasswordChangeNotPending, HasTenantPermission]
+    required_permission = {"list": "rooms.view", "retrieve": "rooms.view", "*": "staff.manage"}
+
+
+class CancellationPolicyInput(serializers.Serializer):
+    free_days = serializers.IntegerField(min_value=0, max_value=365, help_text="Free until this many days before arrival")
+    fee_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal("0"), max_value=Decimal("100"))
+    no_show_fee_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal("0"),
+                                                   max_value=Decimal("100"))
+
+
+class HotelPolicyView(APIView):
+    """The hotel's cancellation and no-show terms. Hotel-level staff with settings.manage change them."""
+    permission_classes = PERMS
+    permission_map = {"*": ("settings.manage", "reservations.view")}
+
+    def get(self, request):
+        if request.user.tenant_id is None:
+            raise PermissionDenied("Use a hotel account.")
+        policy = cancellation_policy(request.user.tenant)
+        return Response({k: str(v) for k, v in policy.items()})
+
+    def put(self, request):
+        if (request.user.tenant_id is None or request.user.branch_id
+                or not request.user.has_role_permission("settings.manage")):
+            raise PermissionDenied("Policies are managed at hotel level.")
+        s = CancellationPolicyInput(data=request.data)
+        s.is_valid(raise_exception=True)
+        tenant = request.user.tenant
+        previous = tenant.settings.get("cancellation_policy")
+        tenant.settings = {**tenant.settings, "cancellation_policy": {k: str(v) for k, v in s.validated_data.items()}}
+        tenant.save(update_fields=["settings", "updated_at"])
+        log_action("tenant.policy_changed", request=request, tenant=tenant, resource=tenant,
+                   previous={"cancellation_policy": previous}, new=tenant.settings["cancellation_policy"])
+        return Response(tenant.settings["cancellation_policy"])
+

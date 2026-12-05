@@ -1,0 +1,11 @@
+.env
+.venv/
+db.sqlite3
+demo.sqlite3
+dist/
+__pycache__/
+media/
+staticfiles/
+node_modules/
+backup_archives/
+demo_outbox.html

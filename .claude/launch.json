@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo-api",
+      "runtimeExecutable": "backend/.venv/Scripts/python.exe",
+      "runtimeArgs": ["backend/demo.py", "run"],
+      "port": 8011
+    },
+    {
+      "name": "demo-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["frontend/demo-web.mjs"],
+      "port": 5183
+    }
+  ]
+}

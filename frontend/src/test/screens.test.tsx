@@ -1,0 +1,349 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { tokens } from "../lib/api";
+import { AuthProvider } from "../lib/auth";
+import { fakeApi, respond } from "./server";
+
+vi.mock("../components/Hero3D", () => ({ default: () => null })); // WebGL does not exist in jsdom
+
+beforeEach(() => {
+  // jsdom has no IntersectionObserver; the hotel page animates sections into view with it
+  vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+});
+
+afterEach(() => {
+  cleanup();
+  tokens.set(null);
+});
+
+const me = (permissions: string[], extra = {}) => ({
+  id: "u1", email: "s@x.test", full_name: "Sam Staff", tenant: "demo", branch: null, role: "custom", permissions,
+  is_platform_admin: false, must_change_password: false, ...extra,
+});
+
+const booking = {
+  id: "r1", reference: "BK-ABC", guest_name: "Jane", status: "confirmed", check_in: "2000-01-01", check_out: "2099-01-01",
+  nights: 2, currency: "SLE", total: "200.00", amount_paid: "50.00", balance: "150.00", cancellation_fee: "0.00",
+  allocations: [{ id: "a1", room_number: "101", price_per_night: "100.00", is_active: true }],
+};
+
+function open(path: string) {
+  tokens.set({ access: "a" });
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+const shell = { "GET notifications/unread-count/": { unread: 0 }, "POST notifications/ws-ticket/": () => new Response("", { status: 503 }) };
+
+describe("sign-in", () => {
+  it("sends a signed-out visitor to the sign-in page and signs them in", async () => {
+    const calls = fakeApi({
+      ...shell,
+      "POST auth/login/": { access: "a" },
+      "GET auth/me/": me([]),
+      "GET dashboard/": { cards: [] },
+      "GET auth/google/config/": { client_id: "" },
+    });
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), "s@x.test");
+    await user.type(screen.getByLabelText(/password/i), "secret-value");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByText("Sam Staff");
+    expect(calls.find((c) => c.path === "auth/login/")!.body).toMatchObject({ email: "s@x.test", tenant: "" });
+  });
+
+  it("forces a temporary password to be changed before anything else", async () => {
+    fakeApi({ "GET auth/me/": me(["reservations.view"], { must_change_password: true }) });
+    open("/app/reservations");
+    expect(await screen.findByText("Choose a new password")).toBeTruthy();
+  });
+});
+
+describe("module screens", () => {
+  const rooms = { results: [{ id: "x1", number: "101", status: "available", images: [] }] };
+
+  it("shows only the actions the person is allowed to use", async () => {
+    fakeApi({ ...shell, "GET auth/me/": me(["rooms.view"]), "GET rooms/": rooms });
+    open("/app/rooms");
+    await screen.findByText("101");
+    expect(screen.queryByRole("button", { name: "New" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Set status" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+  });
+
+  it("runs a row action with the chosen values", async () => {
+    const calls = fakeApi({
+      ...shell,
+      "GET auth/me/": me(["rooms.view", "rooms.set_status"]),
+      "GET rooms/": rooms,
+      "POST rooms/x1/set-status/": {},
+    });
+    open("/app/rooms");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Set status" }));
+    await user.selectOptions(screen.getByRole("combobox"), "dirty");
+    await user.click(screen.getAllByRole("button", { name: "Set status" }).at(-1)!);
+    await waitFor(() => expect(calls.find((c) => c.method === "POST" && c.path.startsWith("rooms/"))?.body).toEqual({ status: "dirty" }));
+  });
+});
+
+describe("a booking at the front desk", () => {
+  const routes = {
+    ...shell,
+    "GET auth/me/": me(["reservations.view", "reservations.manage", "checkin.manage", "payments.record_cash"]),
+    "GET reservations/": { results: [booking] },
+    "GET reservations/r1/": booking,
+    "GET folios/": { results: [] },
+    "POST payments/": {},
+    "POST stays/r1/check-in/": {},
+    "GET reservations/r1/cancellation-quote/": { currency: "SLE", fee: "25.00", refundable: "25.00" },
+  };
+  const pick = async () => {
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("BK-ABC"));
+    await screen.findByRole("button", { name: "Check in" });
+    return user;
+  };
+
+  it("checks the guest in", async () => {
+    const calls = fakeApi(routes);
+    open("/app/reservations");
+    const user = await pick();
+    await user.click(screen.getByRole("button", { name: "Check in" }));
+    expect(await screen.findByText("Guest checked in.")).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST" && c.path === "stays/r1/check-in/")).toBe(true);
+  });
+
+  it("records a payment with an idempotency key", async () => {
+    const calls = fakeApi(routes);
+    open("/app/reservations");
+    const user = await pick();
+    await user.click(screen.getByRole("button", { name: "Record payment" }));
+    await user.type(screen.getByLabelText(/amount/i), "150");
+    await user.selectOptions(screen.getByLabelText(/method/i), "cash");
+    await user.click(screen.getAllByRole("button", { name: "Record payment" }).at(-1)!);
+    expect(await screen.findByText("Payment recorded.")).toBeTruthy();
+    const sent = calls.find((c) => c.method === "POST" && c.path === "payments/")!.body;
+    expect(sent).toMatchObject({ reservation: "r1", amount: "150", method: "cash" });
+    expect(sent.idempotency_key).toBeTruthy();
+  });
+
+  it("downloads the invoice", async () => {
+    const calls = fakeApi({ ...routes, "GET reservations/r1/invoice/": () => new Response("pdf") });
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => {};
+    open("/app/reservations");
+    const user = await pick();
+    await user.click(screen.getByRole("button", { name: "Invoice" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "reservations/r1/invoice/")).toBe(true));
+  });
+
+  it("shows the fee before cancelling", async () => {
+    fakeApi(routes);
+    open("/app/reservations");
+    const user = await pick();
+    await user.click(screen.getByRole("button", { name: "Cancel booking" }));
+    expect(await screen.findByText(/Fee under hotel policy/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Waive the fee/)).toBeNull(); // needs payments.refund
+  });
+});
+
+describe("guest pages", () => {
+  it("registers and then verifies the emailed code", async () => {
+    const calls = fakeApi({
+      "GET public/hotels/demo/": { name: "Demo Hotel", currency: "SLE", city: "Freetown" },
+      "GET public/hotels/demo/offers/": [],
+      "GET public/hotels/demo/packages/": [],
+      "GET public/hotels/demo/venues/": [],
+      "GET public/hotels/demo/reviews/": { summary: {}, reviews: [] },
+      "POST public/hotels/demo/register/": { detail: "sent" },
+    });
+    render(
+      <MemoryRouter initialEntries={["/hotels/demo"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Register" }));
+    await user.type(screen.getByLabelText(/full name/i), "Nia Guest");
+    const dialog = screen.getByRole("dialog");
+    await user.type(dialog.querySelector('input[type="email"]')!, "nia@x.test");
+    await user.type(dialog.querySelector('input[type="password"]')!, "a-long-password");
+    await user.click(screen.getByLabelText(/I accept/));
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("button", { name: "Verify email" })).toBeTruthy();
+    expect(calls.find((c) => c.path === "public/hotels/demo/register/")!.body.accept_terms).toBe(true);
+  });
+});
+
+describe("account security", () => {
+  const visit = (path: string) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+  it("asks for the authenticator code only when the account needs one", async () => {
+    const calls = fakeApi({
+      ...shell,
+      "POST auth/login/": (c: { body: any }) =>
+        c.body.otp ? { access: "a" } : new Response(JSON.stringify({ error: { code: "mfa_required", detail: "Enter the code." } }), { status: 401 }),
+      "GET auth/me/": me([]),
+      "GET dashboard/": { cards: [] },
+    });
+    visit("/login");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), "s@x.test");
+    await user.type(screen.getByLabelText(/password/i), "secret-value");
+    expect(screen.queryByLabelText(/authenticator code/i)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.type(await screen.findByLabelText(/authenticator code/i), "123456");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByText("Sam Staff");
+    expect(calls.filter((c) => c.path === "auth/login/").at(-1)!.body.otp).toBe("123456");
+  });
+
+  it("asks for a reset link for the chosen hotel", async () => {
+    const calls = fakeApi({ "POST auth/password-reset/": { detail: "If that account exists, a reset link has been emailed." } });
+    visit("/forgot-password?hotel=demo");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/email/i), "s@x.test");
+    await user.click(screen.getByRole("button", { name: "Email me a link" }));
+    await screen.findByText(/a reset link has been emailed/);
+    expect(calls.find((c) => c.path === "auth/password-reset/")!.body).toEqual({ tenant: "demo", email: "s@x.test" });
+  });
+
+  it("does not send a new password typed two different ways", async () => {
+    const calls = fakeApi({ "POST auth/password-reset/confirm/": { detail: "Password changed." } });
+    visit("/reset-password?token=abc");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/new password/i), "first-long-password");
+    await user.type(screen.getByLabelText(/type it again/i), "other-long-password");
+    await user.click(screen.getByRole("button", { name: "Save new password" }));
+    await screen.findByText(/not the same/);
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("shows recovery codes once two-step sign-in is turned on", async () => {
+    tokens.set({ access: "a" });
+    fakeApi({
+      "GET auth/me/": me([], { mfa_enabled: false }),
+      "POST auth/mfa/setup/": { secret: "ABCDEF", qr_svg: "<svg/>", uri: "otpauth://x" },
+      "POST auth/mfa/enable/": { recovery_codes: ["aaaa-1111", "bbbb-2222"] },
+    });
+    visit("/account");
+    const user = userEvent.setup();
+    await user.type((await screen.findByRole("button", { name: "Set up" })).closest("form")!.querySelector("input")!, "my-password");
+    await user.click(screen.getByRole("button", { name: "Set up" }));
+    await user.type(await screen.findByLabelText(/^code/i), "123456");
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(await screen.findByText("aaaa-1111")).toBeTruthy();
+  });
+});
+
+describe("sign-in rules", () => {
+  it("restores a session after a reload from the cookie, without any stored token", async () => {
+    tokens.set(null);
+    localStorage.setItem("hh.signed-in", "1");
+    const calls = fakeApi({ ...shell, "POST auth/refresh/": { access: "a" }, "GET auth/me/": me([]), "GET dashboard/": { cards: [] } });
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(calls[0].path).toBe("auth/refresh/");
+  });
+
+  it("holds a person whose role requires two-step on their account page until it is on", async () => {
+    fakeApi({ ...shell, "GET auth/me/": me([], { two_step_required: true, mfa_enabled: false }) });
+    open("/app");
+    expect(await screen.findByText(/Your role requires two-step sign-in/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Set up" })).toBeTruthy();
+  });
+});
+
+describe("notification choices", () => {
+  it("offers only what is available and saves the ticks", async () => {
+    const state = {
+      categories: [{ key: "bookings", label: "Bookings and reviews" }],
+      channels: [
+        { key: "email", available: true, reason: "" },
+        { key: "sms", available: false, reason: "This hotel has not turned it on." },
+        { key: "whatsapp", available: false, reason: "This hotel has not turned it on." },
+      ],
+      preferences: { bookings: [] }, phone: "", phone_confirmed: false,
+    };
+    const calls = fakeApi({
+      ...shell,
+      "GET auth/me/": me([]),
+      "GET notifications/preferences/": state,
+      "PUT notifications/preferences/": state,
+    });
+    open("/account");
+    await userEvent.click(await screen.findByLabelText("Bookings and reviews by Email"));
+    expect(screen.getByLabelText<HTMLInputElement>("Bookings and reviews by SMS").disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Save choices" }));
+    await screen.findByText("Saved.");
+    expect(calls.find((c) => c.method === "PUT")!.body).toEqual({ preferences: { bookings: ["email"] } });
+  });
+});
+
+describe("public websites", () => {
+  const signedOut = { "GET auth/me/": () => respond(401, {}) };
+  const at = (path: string) => render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+
+  it("opens sign-in only after five clicks on the empty part of the platform bar", async () => {
+    fakeApi({ ...signedOut, "GET public/platform/": { name: "HospitalityHub", contact_email: "", contact_phone: "", whatsapp: "", pricing: "" }, "GET auth/google/config/": { client_id: "" } });
+    at("/");
+    expect(await screen.findByText("Contact details have not been published yet.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /sign in|log in/i })).toBeNull();
+    const door = screen.getByTestId("hidden-door");
+    for (let i = 0; i < 4; i++) await userEvent.click(door);
+    expect(screen.queryByRole("heading", { name: /sign in/i })).toBeNull();
+    await userEvent.click(door);
+    expect(await screen.findByRole("heading", { name: /sign in/i })).toBeTruthy();
+  });
+
+  it("says plainly when a hotel has not written a policy", async () => {
+    fakeApi({
+      ...signedOut,
+      "GET public/hotels/demo/": { name: "Demo Hotel", slug: "demo", currency: "SLE", city: "Freetown" },
+      "GET public/hotels/demo/website/": { privacy_policy: "", terms: "Be kind.", cancellation: { free_days: "2", fee_percent: "50", no_show_fee_percent: "100" }, photos: [], services: [] },
+    });
+    at("/hotels/demo/policies/privacy");
+    expect(await screen.findByText(/has not published this yet/)).toBeTruthy();
+    expect(document.title).toBe("Privacy Policy · Demo Hotel");
+    expect(document.querySelector('meta[name="robots"]')!.getAttribute("content")).toBe("index, follow");
+    await userEvent.click(screen.getByRole("link", { name: "Cancellation and Refund Policy" }));
+    expect(await screen.findByText(/at least 2 day\(s\) before arrival/)).toBeTruthy();
+  });
+});
