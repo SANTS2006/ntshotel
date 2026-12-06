@@ -161,7 +161,13 @@ class StaticFilesMiddleware:
             response["Content-Length"] = str(len(body))
         response["ETag"] = tag
         response["Vary"] = "Accept-Encoding"
-        response["Cache-Control"] = "public, max-age=31536000, immutable" if immutable else "public, max-age=86400"
+        # the service worker and the files that decide how the site installs must be checked every time
+        if path.name in ("sw.js", "site.webmanifest", "theme.js", "offline.html"):
+            response["Cache-Control"] = "no-cache"
+        else:
+            response["Cache-Control"] = "public, max-age=31536000, immutable" if immutable else "public, max-age=86400"
+        if path.name == "sw.js":
+            response["Service-Worker-Allowed"] = "/"
         if kind in (".png", ".webp", ".ico"):  # link previews and mail programs show the logo from elsewhere
             response["Cross-Origin-Resource-Policy"] = "cross-origin"
         return response

@@ -535,3 +535,52 @@ describe("profile, guest space and appearance", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });
+
+describe("website messages and feedback", () => {
+  const hotel = {
+    "GET public/hotels/demo/": { name: "Demo Hotel", currency: "SLE", whatsapp_number: "+232 76 123456" },
+    "GET public/hotels/demo/website/": { privacy_policy: "", terms: "", directions: "", cancellation: { free_days: "2", fee_percent: "50", no_show_fee_percent: "100" }, photos: [], services: [] },
+    "POST public/hotels/demo/contact/": { detail: "Thank you. Your message has been received." },
+    "POST public/hotels/demo/feedback/": { detail: "Thank you. Your message has been received." },
+  };
+  const visit = (path: string) =>
+    render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>);
+
+  it("sends a contact message only with agreement, and offers WhatsApp", async () => {
+    const calls = fakeApi(hotel);
+    visit("/hotels/demo/contact");
+    const user = userEvent.setup();
+    await user.type(await screen.findByPlaceholderText("Enter your full name"), "Ann Visitor");
+    await user.type(screen.getByPlaceholderText("Enter your email"), "ann@x.test");
+    await user.type(screen.getByPlaceholderText("Enter your message"), "Do you have rooms in May?");
+    await user.click(screen.getByLabelText(/I agree that Demo Hotel may use these details/));
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByText(/Your message has been received/)).toBeTruthy();
+    expect(calls.find((c) => c.path === "public/hotels/demo/contact/")!.body).toMatchObject({ name: "Ann Visitor", consent: true });
+    expect(screen.getAllByRole("link", { name: /Chat on WhatsApp/ })[0].getAttribute("href")).toMatch(/^https:\/\/wa\.me\/23276123456/);
+  });
+
+  it("takes feedback from the hotel website", async () => {
+    const calls = fakeApi(hotel);
+    visit("/hotels/demo/contact");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Give feedback" }));
+    await user.selectOptions(screen.getByLabelText(/your rating/i), "4");
+    await user.click(screen.getByRole("button", { name: "Send feedback" }));
+    expect(await screen.findAllByText(/Your message has been received/)).toBeTruthy();
+    expect(calls.find((c) => c.path === "public/hotels/demo/feedback/")!.body).toMatchObject({ rating: 4, category: "other" });
+  });
+
+  it("lets a hotel admin read and mark feedback", async () => {
+    const calls = fakeApi({
+      ...shell,
+      "GET auth/me/": me(["settings.manage"]),
+      "GET feedback/": { count: 1, results: [{ id: "f1", rating: 5, category: "rooms", name: "Ben", message: "Lovely stay", status: "new", created_at: "2026-12-06T10:00:00Z" }] },
+      "POST feedback/f1/read/": { id: "f1", status: "read" },
+    });
+    open("/app/feedback");
+    expect(await screen.findByText("Lovely stay")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "feedback/f1/read/")).toBe(true));
+  });
+});

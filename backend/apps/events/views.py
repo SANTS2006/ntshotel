@@ -140,7 +140,7 @@ class InquiryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         t = inquiry.tenant
         send_email(inquiry.email, f"{t.name}: your event quotation",
                    f"<h2>{escape(t.name)}</h2><p>Hello {escape(inquiry.name)}, our quotation for your {escape(inquiry.event_type)} "
-                   f"is <b>{t.currency} {inquiry.quoted_amount}</b>.</p><p>{escape(inquiry.quote_notes)}</p>", sender_name=t.name)
+                   f"is <b>{t.currency} {inquiry.quoted_amount}</b>.</p><p>{escape(inquiry.quote_notes)}</p>", sender_name=t.name, tenant=t)
         return Response(InquirySerializer(inquiry).data)
 
 
@@ -195,5 +195,5 @@ class PublicInquiryView(APIView):
                title="New event inquiry", body=f"{inquiry.event_type} on {inquiry.expected_date}")
         send_email(inquiry.email, f"{tenant.name}: we received your event inquiry",
                    f"<h2>{escape(tenant.name)}</h2><p>Hello {escape(inquiry.name)}, thank you. Our events team will be in touch.</p>",
-                   sender_name=tenant.name)
+                   sender_name=tenant.name, tenant=tenant)
         return Response({"detail": "Inquiry received."}, status=201)

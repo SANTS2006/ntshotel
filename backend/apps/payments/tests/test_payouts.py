@@ -145,7 +145,7 @@ def test_limits_permissions_and_isolation(online, fake):
 
 
 def test_only_a_clear_refusal_counts_as_not_sent(monkeypatch, settings):
-    settings.MONIME_API_KEY, settings.MONIME_SPACE_ID = "k", "spc-x"
+    settings.MONIME_ACCESS_TOKEN, settings.MONIME_SPACE_ID = "k", "spc-x"
 
     def respond(code):
         def request(*args, **kwargs):

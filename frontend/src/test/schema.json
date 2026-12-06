@@ -1831,6 +1831,124 @@
                 }
             }
         },
+        "/api/v1/contact-messages/": {
+            "get": {
+                "operationId": "v1_contact_messages_list",
+                "description": "A hotel's own messages only: the hotel is the signed-in person's, never a request parameter.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedInboxList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/contact-messages/{id}/": {
+            "get": {
+                "operationId": "v1_contact_messages_retrieve",
+                "description": "A hotel's own messages only: the hotel is the signed-in person's, never a request parameter.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/contact-messages/{id}/read/": {
+            "post": {
+                "operationId": "v1_contact_messages_read_create",
+                "description": "A hotel's own messages only: the hotel is the signed-in person's, never a request parameter.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/corporate-accounts/": {
             "get": {
                 "operationId": "v1_corporate_accounts_list",
@@ -3433,6 +3551,124 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Expense"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/feedback/": {
+            "get": {
+                "operationId": "v1_feedback_list",
+                "description": "A hotel's own messages only: the hotel is the signed-in person's, never a request parameter.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedInboxList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/feedback/{id}/": {
+            "get": {
+                "operationId": "v1_feedback_retrieve",
+                "description": "A hotel's own messages only: the hotel is the signed-in person's, never a request parameter.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/feedback/{id}/read/": {
+            "post": {
+                "operationId": "v1_feedback_read_create",
+                "description": "A hotel's own messages only: the hotel is the signed-in person's, never a request parameter.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
                                 }
                             }
                         },
@@ -9624,6 +9860,242 @@
                 }
             }
         },
+        "/api/v1/platform/contact-messages/": {
+            "get": {
+                "operationId": "v1_platform_contact_messages_list",
+                "description": "Messages sent from the platform's own website.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedInboxList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/contact-messages/{id}/": {
+            "get": {
+                "operationId": "v1_platform_contact_messages_retrieve",
+                "description": "Messages sent from the platform's own website.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/contact-messages/{id}/read/": {
+            "post": {
+                "operationId": "v1_platform_contact_messages_read_create",
+                "description": "Messages sent from the platform's own website.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/feedback/": {
+            "get": {
+                "operationId": "v1_platform_feedback_list",
+                "description": "Feedback from the platform's website and from every hotel's.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedInboxList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/feedback/{id}/": {
+            "get": {
+                "operationId": "v1_platform_feedback_retrieve",
+                "description": "Feedback from the platform's website and from every hotel's.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/feedback/{id}/read/": {
+            "post": {
+                "operationId": "v1_platform_feedback_read_create",
+                "description": "Feedback from the platform's website and from every hotel's.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/platform/pages/{key}/": {
             "put": {
                 "operationId": "v1_platform_pages_update",
@@ -10161,6 +10633,53 @@
                 }
             }
         },
+        "/api/v1/public/hotels/{slug}/contact/": {
+            "post": {
+                "operationId": "v1_public_hotels_contact_create",
+                "description": "Anyone may send one. Throttled; the hotel (if any) comes from the address, never from the body.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "201": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/public/hotels/{slug}/event-inquiries/": {
             "post": {
                 "operationId": "v1_public_hotels_event_inquiries_create",
@@ -10210,6 +10729,53 @@
                             }
                         },
                         "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/public/hotels/{slug}/feedback/": {
+            "post": {
+                "operationId": "v1_public_hotels_feedback_create",
+                "description": "Anyone may send one. Throttled; the hotel (if any) comes from the address, never from the body.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "201": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -10636,6 +11202,80 @@
                             }
                         },
                         "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/public/platform/contact/": {
+            "post": {
+                "operationId": "v1_public_platform_contact_create",
+                "description": "Anyone may send one. Throttled; the hotel (if any) comes from the address, never from the body.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "201": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/public/platform/feedback/": {
+            "post": {
+                "operationId": "v1_public_platform_feedback_create",
+                "description": "Anyone may send one. Throttled; the hotel (if any) comes from the address, never from the body.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FeedbackInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "201": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -18713,6 +19353,37 @@
                     "value"
                 ]
             },
+            "ContactInput": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 30
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 3000
+                    },
+                    "consent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "consent",
+                    "email",
+                    "message",
+                    "name"
+                ]
+            },
             "CorporateAccount": {
                 "type": "object",
                 "properties": {
@@ -19472,6 +20143,61 @@
                 "required": [
                     "new_check_out"
                 ]
+            },
+            "FeedbackInput": {
+                "type": "object",
+                "properties": {
+                    "rating": {
+                        "type": "integer",
+                        "maximum": 5,
+                        "minimum": 1
+                    },
+                    "category": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/FeedbackInputCategoryEnum"
+                            }
+                        ],
+                        "default": "other"
+                    },
+                    "message": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 3000
+                    },
+                    "name": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "email": {
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "format": "email",
+                                "default": ""
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "rating"
+                ]
+            },
+            "FeedbackInputCategoryEnum": {
+                "enum": [
+                    "service",
+                    "rooms",
+                    "website",
+                    "staff",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `service` - service\n* `rooms` - rooms\n* `website` - website\n* `staff` - staff\n* `other` - other"
             },
             "FiscalReferenceInput": {
                 "type": "object",
@@ -20541,6 +21267,96 @@
                 ],
                 "type": "string",
                 "description": "* `pending` - Pending\n* `assigned` - Assigned\n* `in_progress` - In Progress\n* `cleaned` - Cleaned\n* `done` - Done\n* `cancelled` - Cancelled"
+            },
+            "Inbox": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InboxKindEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "hotel": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true
+                    },
+                    "phone": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "rating": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true
+                    },
+                    "category": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InboxStatusEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "category",
+                    "created_at",
+                    "email",
+                    "hotel",
+                    "id",
+                    "kind",
+                    "message",
+                    "name",
+                    "phone",
+                    "rating",
+                    "status"
+                ]
+            },
+            "InboxKindEnum": {
+                "enum": [
+                    "contact",
+                    "feedback"
+                ],
+                "type": "string",
+                "description": "* `contact` - Contact\n* `feedback` - Feedback"
+            },
+            "InboxStatusEnum": {
+                "enum": [
+                    "new",
+                    "read"
+                ],
+                "type": "string",
+                "description": "* `new` - New\n* `read` - Read"
             },
             "Inquiry": {
                 "type": "object",
@@ -22484,6 +23300,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/HousekeepingTask"
+                        }
+                    }
+                }
+            },
+            "PaginatedInboxList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Inbox"
                         }
                     }
                 }

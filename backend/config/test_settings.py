@@ -20,7 +20,7 @@ BACKUP_STORAGE = "local"
 R2_ACCOUNT_ID = ""
 CELERY_RESULT_BACKEND = "cache+memory://"
 CELERY_TASK_ALWAYS_EAGER = True
-MONIME_API_KEY, MONIME_SPACE_ID = "test-key", "spc-test"   # provider calls are always mocked in tests
+MONIME_ACCESS_TOKEN, MONIME_SPACE_ID = "test-key", "spc-test"   # provider calls are always mocked in tests
 MONIME_WEBHOOK_SECRET = "test-webhook-secret-0123456789abcdef"
 BREVO_API_KEY = ""          # never send real email from tests
 BREVO_SMS_SENDER = BREVO_WHATSAPP_SENDER = ""

@@ -1,27 +1,24 @@
 {
-  "name": "NTSHOTEL",
+  "id": "/",
+  "name": "NTSHOTEL: hotel and hostel management",
   "short_name": "NTSHOTEL",
-  "description": "Hotel and hostel management software",
-  "start_url": "/",
+  "description": "Reservations, front desk, payments, housekeeping, staff and a direct booking website for every hotel and hostel.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0f172a",
+  "orientation": "any",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "travel"],
+  "background_color": "#f5f7fa",
+  "theme_color": "#101b2d",
   "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sign in", "short_name": "Sign in", "url": "/login", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My workspace", "short_name": "Workspace", "url": "/app", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }

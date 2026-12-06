@@ -103,3 +103,30 @@ class PlatformPage(BaseModel):
 
     key = models.CharField(max_length=10, choices=Key.choices, unique=True)
     body = models.TextField(blank=True)
+
+
+class SiteMessage(BaseModel):
+    """A contact message or a piece of feedback sent from a public website. No hotel means the platform's own website."""
+
+    class Kind(models.TextChoices):
+        CONTACT = "contact"
+        FEEDBACK = "feedback"
+
+    class Status(models.TextChoices):
+        NEW = "new"
+        READ = "read"
+
+    tenant = models.ForeignKey(Tenant, null=True, blank=True, on_delete=models.CASCADE, related_name="site_messages")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    status = models.CharField(max_length=5, choices=Status.choices, default=Status.NEW)
+    name = models.CharField(max_length=200, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    message = models.TextField(blank=True)
+    rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    category = models.CharField(max_length=20, blank=True)
+    consent = models.BooleanField(default=False)  # agreed that we may use the details to reply
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["tenant", "kind", "-created_at"])]

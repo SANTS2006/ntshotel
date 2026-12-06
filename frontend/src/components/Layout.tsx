@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, CalendarSearch, ChevronDown, ChevronRight, ExternalLink, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { post, rows, tokens, type Row } from "../lib/api";
 import { isCustomer, useAuth } from "../lib/auth";
@@ -26,6 +27,7 @@ function useStored(key: string): [boolean, (value: boolean) => void] {
 function Notifications() {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const count = useData<{ unread: number }>("notifications/unread-count/");
   const list = useData(open ? "notifications/" : null);
   const [live, setLive] = useState("");
@@ -69,7 +71,7 @@ function Notifications() {
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) => !panel.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: MouseEvent) => !panel.current?.contains(e.target as Node) && !box.current?.contains(e.target as Node) && setOpen(false);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", away);
     window.addEventListener("keydown", key);
@@ -93,13 +95,14 @@ function Notifications() {
           <span className="absolute right-0 top-0 min-w-4.5 rounded-full bg-rose-600 px-1 text-center text-[0.65rem] font-semibold leading-4.5 text-white ring-2 ring-surface">{count.data.unread}</span>
         )}
       </button>
-      {open && (
-        <div className="fixed inset-x-3 top-16 z-30 flex max-h-[28rem] flex-col rounded-2xl border border-line bg-surface shadow-float sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
+      {open && createPortal(
+        <div ref={box} role="dialog" aria-label="Notifications"
+          className="fixed right-3 top-[4.25rem] z-50 flex max-h-[min(30rem,calc(100dvh-5.5rem))] w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-float sm:right-6">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="section-title">Notifications</p>
             <Button variant="ghost" size="sm" onClick={readAll}>Mark all as read</Button>
           </div>
-          <div className="overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
             {rows(list.data).map((n) => (
               <div key={n.id} className="flex gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-slate-50">
                 <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read_at ? "bg-slate-200" : "bg-accent"}`} />
@@ -114,7 +117,8 @@ function Notifications() {
             ))}
             {list.data && !rows(list.data).length && <p className="p-6 text-center text-sm text-slate-500">No notifications.</p>}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
       <AnimatePresence>
         {live && (

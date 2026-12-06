@@ -7,6 +7,7 @@ import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Form, Modal, Notice, Spinner, useData } from "../components/ui";
 import { setPage } from "../lib/seo";
 import { ProfileMenu } from "../components/ProfileMenu";
+import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { WhatsAppButton } from "./Platform";
 
@@ -124,6 +125,7 @@ export function HotelShell() {
           <p className="mt-2">{[h.address, h.city, h.country].filter(Boolean).join(", ")}</p>
           <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5">
             {Object.entries(POLICIES).map(([path, p]) => <Link key={path} className="hover:text-white hover:underline" to={`${base}/policies/${path}`}>{p.title}</Link>)}
+            <FeedbackButton base={`public/hotels/${slug}`} who={`${h.name} and ${"NTSHOTEL"}`} />
           </div>
         </div>
       </footer>
@@ -232,12 +234,19 @@ export function Contact() {
   const place = [hotel.address, hotel.city, hotel.country].filter(Boolean).join(", ");
   return useWebsite(slug, (c) => (
     <Section title="Contact and location">
-      <div className="card max-w-xl space-y-3 text-sm">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="card space-y-3 text-sm">
         {place && <p>{place}</p>}
         {hotel.contact_phone && <p>Phone: <a className="link" href={`tel:${hotel.contact_phone}`}>{hotel.contact_phone}</a></p>}
         {hotel.contact_email && <p>Email: <a className="link" href={`mailto:${hotel.contact_email}`}>{hotel.contact_email}</a></p>}
         {place && <p><a className="link" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(place)}`}>Find it on a map</a></p>}
         {c.directions && <p className="whitespace-pre-line text-slate-700">{c.directions}</p>}
+        <WhatsAppLink number={hotel.whatsapp_number} text={`Hello ${hotel.name}`} />
+      </div>
+      <div className="card">
+        <h3 className="mb-3 text-lg font-bold">Send us a message</h3>
+        <ContactForm base={`public/hotels/${slug}`} who={hotel.name} privacy={`/hotels/${slug}/policies/privacy`} />
+      </div>
       </div>
     </Section>
   ));

@@ -17,7 +17,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def mail(monkeypatch):
     out = []
-    monkeypatch.setattr(reminders, "send_email", lambda to, subject, html, sender_name=None: out.append((to, subject, html)))
+    monkeypatch.setattr(reminders, "send_email", lambda to, subject, html, sender_name=None, **kw: out.append((to, subject, html)))
     return out
 
 

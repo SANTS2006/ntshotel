@@ -56,7 +56,7 @@ Required:
 `PLATFORM_CONTACT_EMAIL`, `PLATFORM_CONTACT_PHONE`, `PLATFORM_WHATSAPP`, `PLATFORM_PRICING_TEXT` appear on the
 platform website at `/`; empty ones are left off.
 
-Optional: `GOOGLE_CLIENT_ID` (add your site as an authorised JavaScript origin), `MONIME_*`,
+Optional: `GOOGLE_OAUTH_CLIENT_ID` (add your site as an authorised JavaScript origin), `MONIME_*`,
 `REQUIRE_PLATFORM_ADMIN_TWO_STEP=True` (recommended once your platform admins are ready to set it up).
 
 ## 3. Database and first account

@@ -25,7 +25,7 @@ def _clear_cache():
 @pytest.fixture
 def outbox(monkeypatch):
     sent = []
-    monkeypatch.setattr(security, "send_email", lambda to, subject, html, sender_name=None: sent.append((to, subject, html)))
+    monkeypatch.setattr(security, "send_email", lambda to, subject, html, sender_name=None, **kw: sent.append((to, subject, html)))
     return sent
 
 

@@ -108,6 +108,16 @@ export const RESOURCES: Resource[] = [
     ],
   }),
   resource({
+    slug: "contact-messages", title: "Website messages", group: "Hotel", endpoint: "contact-messages/", perms: ["settings.manage"],
+    columns: cols("name email phone message status created_at"),
+    actions: [{ label: "Mark as read", path: "read/", show: (r) => r.status === "new" }],
+  }),
+  resource({
+    slug: "feedback", title: "Feedback", group: "Hotel", endpoint: "feedback/", perms: ["settings.manage"],
+    columns: cols("rating category name message status created_at"),
+    actions: [{ label: "Mark as read", path: "read/", show: (r) => r.status === "new" }],
+  }),
+  resource({
     slug: "complaints", title: "Complaints", group: "Guests", endpoint: "complaints/", perms: ["checkin.manage"],
     columns: cols("category description status response created_at"),
     create: { fields: [req("category"), req("description", { type: "textarea" }), branch] },
@@ -371,6 +381,16 @@ export const RESOURCES: Resource[] = [
       { label: "Activate", path: "activate/", show: (r) => r.status !== "active" },
       { label: "Deactivate", path: "deactivate/", danger: true, show: (r) => r.status !== "deactivated" },
     ],
+  }),
+  resource({
+    slug: "platform-contact", title: "Website messages", group: "Platform", endpoint: "platform/contact-messages/", perms: ["platform"],
+    columns: cols("name email phone message status created_at"),
+    actions: [{ label: "Mark as read", path: "read/", show: (r) => r.status === "new" }],
+  }),
+  resource({
+    slug: "platform-feedback", title: "Feedback", group: "Platform", endpoint: "platform/feedback/", perms: ["platform"],
+    columns: cols("hotel rating category name message status created_at"),
+    actions: [{ label: "Mark as read", path: "read/", show: (r) => r.status === "new" }],
   }),
   resource({
     slug: "backups", title: "Backups", group: "Platform", endpoint: "platform/backups/", perms: ["platform"],

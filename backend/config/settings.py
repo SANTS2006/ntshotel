@@ -164,10 +164,11 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 # --- Google sign-in (OAuth client id of type "Web application"; empty = off)
-GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="") or env("GOOGLE_OAUTH_CLIENT_ID", default="")
+# Google sign-in needs only the client id (no client secret is used anywhere)
+GOOGLE_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="") or env("GOOGLE_CLIENT_ID", default="")
 
 # --- Monime (mobile money / online payments)
-MONIME_API_KEY = env("MONIME_API_KEY", default="")
+MONIME_ACCESS_TOKEN = env("MONIME_ACCESS_TOKEN", default="")
 MONIME_SPACE_ID = env("MONIME_SPACE_ID", default="")
 MONIME_WEBHOOK_SECRET = env("MONIME_WEBHOOK_SECRET", default="")
 
@@ -195,7 +196,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 25,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle", "rest_framework.throttling.UserRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "10/min", "refresh": "240/min", "phone_code": "5/hour", "qr": "20/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "10/min", "refresh": "240/min", "phone_code": "5/hour", "qr": "20/min", "message": "10/hour"},
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
 SIMPLE_JWT = {

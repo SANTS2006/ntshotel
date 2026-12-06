@@ -18,7 +18,7 @@ URL = "/api/v1/withdrawals/"
 
 @pytest.fixture
 def fake(monkeypatch, settings):
-    settings.MONIME_API_KEY, settings.MONIME_SPACE_ID = "test-key", "test-space"
+    settings.MONIME_ACCESS_TOKEN, settings.MONIME_SPACE_ID = "test-key", "test-space"
     double = FakeMonime()
     monkeypatch.setattr(monime, "_request", double)
     return double
@@ -27,7 +27,7 @@ def fake(monkeypatch, settings):
 @pytest.fixture(autouse=True)
 def mail(monkeypatch):
     out = []
-    monkeypatch.setattr(withdrawals, "send_email", lambda to, subject, html, sender_name=None: out.append((to, subject)))
+    monkeypatch.setattr(withdrawals, "send_email", lambda to, subject, html, sender_name=None, **kw: out.append((to, subject)))
     return out
 
 

@@ -116,9 +116,9 @@ tried against the real service in this project**; test each with a test account 
 | Brevo (email) | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` | no email, so no invitations, codes or resets |
 | Brevo (SMS, WhatsApp) | `BREVO_SMS_SENDER`, `BREVO_WHATSAPP_SENDER`, `BREVO_WHATSAPP_TEMPLATE_ID` | email and in-app only |
 | Cloudinary (images) | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | images are saved on this computer |
-| Monime (online payment) | `MONIME_API_KEY`, `MONIME_SPACE_ID`, `MONIME_WEBHOOK_SECRET`; webhook address `<BACKEND_URL>/api/v1/webhooks/monime/` | cash and manually recorded payments only |
+| Monime (online payment) | `MONIME_ACCESS_TOKEN`, `MONIME_SPACE_ID`, `MONIME_WEBHOOK_SECRET`; webhook address `<BACKEND_URL>/api/v1/webhooks/monime/` | cash and manually recorded payments only |
 | Cloudflare R2 (backups) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `BACKUP_ENCRYPTION_KEY` | no off-site backups |
-| Google sign-in | `GOOGLE_CLIENT_ID` | the button is hidden |
+| Google sign-in | `GOOGLE_OAUTH_CLIENT_ID` | the button is hidden |
 
 Backups and restoring them are described in [DEPLOYMENT.md](DEPLOYMENT.md).
 

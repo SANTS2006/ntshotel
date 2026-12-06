@@ -114,10 +114,9 @@ def _email_receipt(receipt):
     res, p, t = receipt.reservation, receipt.payment, receipt.reservation.tenant
     if not res.guest.email:
         return
-    html = (f'<div style="font-family:Arial,sans-serif"><h2 style="color:{escape(t.primary_color)}">{escape(t.name)}</h2>'
-            f"<p>Hello {escape(res.guest.full_name)}, we received <b>{p.currency} {p.amount}</b> for booking "
-            f"<b>{res.reference}</b>.</p><p>Receipt number: <b>{receipt.number}</b></p></div>")
-    send_email(res.guest.email, f"{t.name}: payment receipt {receipt.number}", html, sender_name=t.name)
+    html = (f"<p>Hello {escape(res.guest.full_name)}, we received <b>{p.currency} {p.amount}</b> for booking "
+            f"<b>{res.reference}</b>.</p><p>Receipt number: <b>{receipt.number}</b></p>")
+    send_email(res.guest.email, f"{t.name}: payment receipt {receipt.number}", html, sender_name=t.name, tenant=t)
 
 
 @transaction.atomic

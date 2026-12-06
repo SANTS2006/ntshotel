@@ -26,7 +26,7 @@ class MonimeError(Exception):
 
 
 def is_configured():
-    return bool(settings.MONIME_API_KEY and settings.MONIME_SPACE_ID)
+    return bool(settings.MONIME_ACCESS_TOKEN and settings.MONIME_SPACE_ID)
 
 
 def to_minor(amount):
@@ -36,7 +36,7 @@ def to_minor(amount):
 def _request(method, path, *, idempotency_key=None, json=None):
     if not is_configured():
         raise MonimeError("Monime is not configured.")
-    headers = {"Authorization": f"Bearer {settings.MONIME_API_KEY}", "Monime-Space-Id": settings.MONIME_SPACE_ID,
+    headers = {"Authorization": f"Bearer {settings.MONIME_ACCESS_TOKEN}", "Monime-Space-Id": settings.MONIME_SPACE_ID,
                "Monime-Version": VERSION}
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key[:64]

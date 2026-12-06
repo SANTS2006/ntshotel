@@ -54,17 +54,14 @@ def _send_invite_email(tenant, user, pwd, raw_token):
     base = settings.FRONTEND_URL.rstrip("/")
     site = f"{base}/hotels/{tenant.slug}"
     html = f"""
-    <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
-      <h2 style="color:{escape(tenant.primary_color)}">{escape(tenant.name)}</h2>
       <p>Hello {escape(user.full_name)}, an account was created for you on <b>{escape(settings.PLATFORM_NAME)}</b>.</p>
       <p>Website: <a href="{site}">{site}</a><br>Dashboard: <a href="{site}/dashboard">{site}/dashboard</a></p>
       <p>Email: <b>{escape(user.email)}</b><br>Temporary password: <b>{escape(pwd)}</b></p>
-      <p><a href="{base}/activate?token={raw_token}&amp;hotel={tenant.slug}">Activate your account</a>
-      (link expires in {settings.INVITATION_TTL_HOURS} hours and works once).</p>
+      <p><a href="{base}/activate?token={raw_token}&amp;hotel={tenant.slug}" style="display:inline-block;padding:10px 18px;background:{escape(tenant.primary_color)};color:#fff;border-radius:8px;text-decoration:none;font-weight:bold">Activate your account</a><br>
+      The link expires in {settings.INVITATION_TTL_HOURS} hours and works once.</p>
       <p><b>Security:</b> you must change this password at first login. It expires in
-      {settings.TEMP_PASSWORD_TTL_HOURS} hours. Never share it. Staff will never ask for it.</p>
-    </div>"""
-    send_email(user.email, f"Your {tenant.name} account on {settings.PLATFORM_NAME}", html, sender_name=settings.PLATFORM_NAME)
+      {settings.TEMP_PASSWORD_TTL_HOURS} hours. Never share it. Staff will never ask for it.</p>"""
+    send_email(user.email, f"Your {tenant.name} account on {settings.PLATFORM_NAME}", html, sender_name=settings.PLATFORM_NAME, tenant=tenant)
 
 
 @transaction.atomic

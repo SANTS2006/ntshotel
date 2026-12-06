@@ -27,12 +27,10 @@ VERIFY_MAX_PER_HOUR = 20
 
 def send_verification_email(tenant, user):
     code = EmailVerificationCode.issue(user)
-    html = (f'<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto">'
-            f'<h2 style="color:{escape(tenant.primary_color)}">{escape(tenant.name)}</h2>'
-            f"<p>Hello {escape(user.full_name)}, your verification code is:</p>"
+    html = (f"<p>Hello {escape(user.full_name)}, your verification code is:</p>"
             f'<p style="font-size:28px;letter-spacing:6px"><b>{code}</b></p>'
-            f"<p>It expires in 10 minutes and can be used once. If you didn't register, ignore this email.</p></div>")
-    send_email(user.email, f"{tenant.name}: your verification code", html, sender_name=tenant.name)
+            f"<p>It expires in 10 minutes and can be used once. If you didn't register, ignore this email.</p>")
+    send_email(user.email, f"{tenant.name}: your verification code", html, sender_name=tenant.name, tenant=tenant)
 
 
 def _active_tenant(slug):

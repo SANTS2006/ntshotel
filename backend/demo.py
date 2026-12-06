@@ -24,7 +24,7 @@ SLUG = "demo-hotel"
 PORT = 8011
 
 OFF = ("DATABASE_URL DIRECT_DATABASE_URL REDIS_URL BREVO_API_KEY BREVO_SMS_SENDER BREVO_WHATSAPP_SENDER BREVO_WHATSAPP_TEMPLATE_ID CLOUDINARY_CLOUD_NAME CLOUDINARY_API_KEY "
-       "CLOUDINARY_API_SECRET MONIME_API_KEY MONIME_SPACE_ID MONIME_WEBHOOK_SECRET R2_ACCOUNT_ID "
+       "CLOUDINARY_API_SECRET MONIME_ACCESS_TOKEN MONIME_SPACE_ID MONIME_WEBHOOK_SECRET R2_ACCOUNT_ID "
        "R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY GOOGLE_CLIENT_ID GOOGLE_OAUTH_CLIENT_ID").split()
 
 
@@ -43,7 +43,7 @@ def capture_email():
     django.setup()
     from apps.notifications import email
 
-    def to_file(to, subject, html, sender_name=None):
+    def to_file(to, subject, html, sender_name=None, reply_to=None):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo_outbox.html"), "a", encoding="utf-8") as outbox:
             print(f"<hr><p>To: {to}<br>Subject: {subject}</p>", html, file=outbox)
 

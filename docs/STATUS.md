@@ -64,7 +64,7 @@ check, late money flagged `needs_review`, reconciliation + hold-expiry Celery be
 Endpoints: /payments/ (+receipt PDF), /my/bookings/{id}/pay/, /my/receipts/{id}/, /webhooks/monime/, /payments/monime/return/<ref>/.
 
 ### To go live with Monime
-Set MONIME_API_KEY, MONIME_SPACE_ID, MONIME_WEBHOOK_SECRET (all EMPTY now); register webhook https://<host>/api/v1/webhooks/monime/ with HS256
+Set MONIME_ACCESS_TOKEN, MONIME_SPACE_ID, MONIME_WEBHOOK_SECRET (all EMPTY now); register webhook https://<host>/api/v1/webhooks/monime/ with HS256
 and events checkout_session.*; set tenant settings online_payments_enabled=true. NOT yet tested against the real Monime sandbox.
 Limits: SLE/USD only; Monime documents no refund API; ES256 webhooks not supported.
 All hotels' money currently lands in the platform's one Monime space (optional per-tenant settings.monime_financial_account_id).
@@ -222,7 +222,7 @@ QR guest request, live notification, report and payslip downloads, logo and room
 salary and payroll submission (self-approval refused), password reset, two-step sign-in. Every module screen and create form
 opened without errors; most of those forms were not submitted.
 Fixed from this: salaries listed an internal ID instead of a name; several screens appeared for people the API refused;
-QR codes had no print button; the demo did not blank MONIME_API_KEY.
+QR codes had no print button; the demo did not blank MONIME_ACCESS_TOKEN.
 
 **Not verified:** Google sign-in against Google, anything against live Monime, Brevo or R2.
 
@@ -437,3 +437,13 @@ profile picture upload was not tried against the real Cloudinary account.
 - Signing out lands on the website of the hotel signed out from (`/hotels/<slug>`); platform administrators land on `/`.
   An expired session or a password change still goes to the sign-in form.
 - Every sign-in related form has a button to that website. Activation and reset emails now carry `hotel=<slug>`.
+
+## Contact, feedback, email templates and PWA
+
+- **Contact form** on the platform website and on every hotel website (name, email, phone, message, "I agree" consent box, privacy note). Throttled, no sign-in. A WhatsApp click-to-chat button sits beside it.
+- **Feedback** (rating, topic, message) from the "Give feedback" link in each site footer. Platform-site feedback goes to the platform admin inbox. Hotel-site feedback goes to that hotel's admins and to the platform admin.
+- **Inboxes**: "Website messages" and "Feedback" under the Platform group for platform admins; "Contact messages" and "Feedback" under the Hotel group for people with `settings.manage`. A hotel only ever sees its own messages.
+- **Email templates**: every email is wrapped in the platform's look, or the hotel's own (colour, logo, address, phone, email, website).
+- **PWA**: manifest, service worker and offline page (production build only). The service worker never caches the API, sockets, media or pages.
+- **Configuration names**: `MONIME_ACCESS_TOKEN` (was `MONIME_API_KEY`) and `GOOGLE_OAUTH_CLIENT_ID` only; no Google client secret is used.
+- **Not verified live**: Brevo delivery, WhatsApp numbers (set in hotel/platform settings), and the installed-PWA experience on a real device.

@@ -2,7 +2,7 @@
 import {
   Armchair, Banknote, BedDouble, BedSingle, BookOpen, Briefcase, Brush, Building, Building2, CalendarCheck, CalendarDays,
   CalendarOff, CalendarRange, ClipboardList, Clock, ConciergeBell, CreditCard, DatabaseBackup, FileBarChart, FileText,
-  Globe, HandCoins, Heart, KeyRound, Landmark, LayoutDashboard, LifeBuoy, MessageSquare, Package, PartyPopper, Percent,
+  Globe, HandCoins, Heart, KeyRound, Landmark, LayoutDashboard, LifeBuoy, Mail, MessageSquare, Package, PartyPopper, Percent,
   QrCode, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingCart, Sparkles, Star, Tag, Ticket, Truck, UserCog,
   UserRound, Users, UtensilsCrossed, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   venues: Building, "event-inquiries": LifeBuoy, events: PartyPopper, inventory: ClipboardList, suppliers: Truck,
   purchases: ShoppingCart, staff: UserCog, employees: Users, departments: Building2, roles: KeyRound, rota: CalendarDays,
   holidays: Heart, "performance-reviews": Star, attendance: Clock, salaries: Banknote, payslips: Ticket, leave: CalendarOff,
-  payroll: Banknote, branches: Building2, hotels: Building2, backups: DatabaseBackup,
+  payroll: Banknote, "contact-messages": Mail, "platform-contact": Mail, feedback: Star, "platform-feedback": Star, branches: Building2, hotels: Building2, backups: DatabaseBackup,
 };
 
 const GROUPS = ["Overview", "Front desk", "Guests", "Rooms", "Operations", "Restaurant", "Events", "Pricing", "Money", "Stock",

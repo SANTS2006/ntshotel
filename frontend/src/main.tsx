@@ -5,6 +5,11 @@ import { App } from "./App";
 import { AuthProvider } from "./lib/auth";
 import "./index.css";
 
+// installable and usable on a poor connection; only in the built site, so development is never served from a cache
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

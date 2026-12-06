@@ -3,6 +3,7 @@ import { ArrowRight, BedDouble, CalendarCheck, CreditCard, Globe, Mail, MessageC
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
+import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
 import { ThemeToggle } from "../components/ThemeToggle";
 import type { Row } from "../lib/api";
 import { useData } from "../components/ui";
@@ -66,9 +67,15 @@ export function Platform() {
       title: `${name}: hotel and hostel management software`,
       description: "Reservations, front desk, payments, restaurant, housekeeping, staff and a booking website for each hotel and hostel.",
       image: "/og-image.png",
-      jsonLd: { "@type": "SoftwareApplication", name, applicationCategory: "BusinessApplication", operatingSystem: "Web" },
+      jsonLd: { "@graph": [
+        { "@type": "Organization", name, url: window.location.origin, logo: `${window.location.origin}/icon-512.png`,
+          email: data?.contact_email || undefined, telephone: data?.contact_phone || undefined },
+        { "@type": "WebSite", name, url: window.location.origin },
+        { "@type": "SoftwareApplication", name, applicationCategory: "BusinessApplication", operatingSystem: "Web",
+          offers: { "@type": "Offer", availability: "https://schema.org/InStock" } },
+      ] },
     });
-  }, [name]);
+  }, [name, data?.contact_email, data?.contact_phone]);
 
   const list = (items: string[][]) => (
     <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
@@ -140,16 +147,23 @@ export function Platform() {
           <p className="max-w-2xl whitespace-pre-line rounded-2xl border border-gold/40 bg-ivory p-8 text-lg leading-relaxed text-slate-700">{data?.pricing || "Ask us for a quotation for your property."}</p>
         ))}
         {section("contact", "Contact", "Talk to us", (
+          <div className="grid items-start gap-8 lg:grid-cols-2">
           <div className="space-y-3 text-base">
             {data?.contact_email && <p className="flex items-center gap-3"><Mail className="size-5 text-gold" aria-hidden="true" />Email: <a className="link" href={`mailto:${data.contact_email}`}>{data.contact_email}</a></p>}
             {data?.contact_phone && <p className="flex items-center gap-3"><Phone className="size-5 text-gold" aria-hidden="true" />Phone: <a className="link" href={`tel:${data.contact_phone}`}>{data.contact_phone}</a></p>}
             {data?.whatsapp && <p className="flex items-center gap-3"><MessageCircle className="size-5 text-gold" aria-hidden="true" />WhatsApp: {data.whatsapp}</p>}
             {data && !data.contact_email && !data.contact_phone && !data.whatsapp && <p className="text-slate-600">Contact details have not been published yet.</p>}
+            <WhatsAppLink number={data?.whatsapp} text={`Hello ${name}`} />
+          </div>
+          <div className="card">
+            <h3 className="mb-3 text-lg font-bold">Send us a message</h3>
+            <ContactForm base="public/platform" who={name} privacy="/privacy" />
+          </div>
           </div>
         ), "bg-canvas")}
       </main>
       <footer className="bg-navy px-5 py-10 text-center text-sm text-slate-400">
-        {name} · <a className="underline hover:text-white" href="/privacy">Privacy policy</a> · <a className="underline hover:text-white" href="/terms">Terms of service</a>
+        {name} · <a className="underline hover:text-white" href="/privacy">Privacy policy</a> · <a className="underline hover:text-white" href="/terms">Terms of service</a> · <FeedbackButton base="public/platform" who={name} />
       </footer>
       <WhatsAppButton number={data?.whatsapp} />
     </div>

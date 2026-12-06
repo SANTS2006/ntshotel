@@ -27,8 +27,8 @@ search engines read. `build.sh` installs, builds the website and updates the dat
    | `MFA_ENCRYPTION_KEY` | two-step sign-in. A long random value, never changed. Using a database where people already turned on two-step sign-in: use the key that was in force then |
    | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | email |
    | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | images |
-   | `MONIME_API_KEY`, `MONIME_SPACE_ID`, `MONIME_WEBHOOK_SECRET` | online payments (optional, add later). Webhook: `https://ntshotel.onrender.com/api/v1/webhooks/monime/` |
-   | `GOOGLE_CLIENT_ID` | guest Google sign-in (optional, add later). Add `https://ntshotel.onrender.com` to its authorised JavaScript origins |
+   | `MONIME_ACCESS_TOKEN`, `MONIME_SPACE_ID`, `MONIME_WEBHOOK_SECRET` | online payments (optional, add later). Webhook: `https://ntshotel.onrender.com/api/v1/webhooks/monime/` |
+   | `GOOGLE_OAUTH_CLIENT_ID` | guest Google sign-in (optional, add later). Add `https://ntshotel.onrender.com` to its authorised JavaScript origins |
    | `R2_*`, `BACKUP_ENCRYPTION_KEY` | backups. Keep a copy of the key elsewhere |
    | `PLATFORM_CONTACT_EMAIL`, `PLATFORM_CONTACT_PHONE`, `PLATFORM_WHATSAPP` | the contact section |
 
