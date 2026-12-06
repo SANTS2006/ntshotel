@@ -4,7 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from "react-router-dom";
 import { post, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Button, ErrorNote, Form, Modal, Notice, Spinner, useData } from "../components/ui";
+import { Button, ErrorNote, Form, Modal, Notice, Spinner, buttonClass, useData } from "../components/ui";
+import { useHotelBrand, BrandLogo } from "../components/Brand";
+import { GoogleButton } from "../components/GoogleButton";
 import { Reveal, ScrollProgress, Tilt } from "../components/Motion";
 import { setPage } from "../lib/seo";
 import { ProfileMenu } from "../components/ProfileMenu";
@@ -66,6 +68,7 @@ function Register({ slug, onDone }: { slug: string; onDone: () => void }) {
         { name: "password", type: "password", required: true },
         { name: "accept_terms", type: "checkbox", label: "I accept the Terms and Conditions and Privacy Policy" },
       ]} onSubmit={(v) => post(`public/hotels/${slug}/register/`, { accept_terms: false, ...v }, false).then(() => setEmail(v.email))} />
+      <GoogleButton tenant={slug} onDone={onDone} />
     </>
   );
 }
@@ -74,6 +77,7 @@ export function HotelShell() {
   const { slug = "" } = useParams();
   const { me } = useAuth();
   const hotel = useData<Row>(`public/hotels/${slug}/`);
+  useHotelBrand(slug);
   const [registering, setRegistering] = useState(false);
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
@@ -88,11 +92,11 @@ export function HotelShell() {
   const pages = [["", "Home"], ["/rooms", "Rooms"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "Questions"], ["/contact", "Contact"]];
 
   return (
-    <div className="flex min-h-screen flex-col bg-ivory" style={{ "--brand": h.primary_color || "#0f766e" } as React.CSSProperties}>
+    <div className="flex min-h-screen flex-col bg-ivory">
       <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-5">
           <Link to={base} className="flex min-h-18 min-w-0 flex-1 items-center gap-3 lg:flex-none">
-            {h.logo && <img src={h.logo} alt="" className="size-9 rounded-full object-cover" />}
+            <BrandLogo className="size-9" />
             <span className="truncate text-sm font-medium uppercase tracking-[0.28em]">{h.name}</span>
           </Link>
           <button type="button" className="rounded-lg p-2 lg:hidden" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>
@@ -103,9 +107,9 @@ export function HotelShell() {
           </nav>
           <div className={`${menu ? "flex" : "hidden"} order-last w-full flex-wrap items-center gap-4 pb-4 text-sm lg:order-none lg:flex lg:w-auto lg:pb-0`}>
             <ThemeToggle />
-            {guest ? (
+            {me && (me.tenant === slug || me.is_platform_admin) ? (
               <>
-                <Link className="link" to="/app">My space</Link>
+                <Link className={buttonClass("primary", "sm")} to="/app">{me.role || me.is_platform_admin ? "Open system" : "My space"}</Link>
                 <ProfileMenu />
               </>
             ) : (
@@ -127,7 +131,7 @@ export function HotelShell() {
           <p className="mt-2">{[h.address, h.city, h.country].filter(Boolean).join(", ")}</p>
           <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5">
             {Object.entries(POLICIES).map(([path, p]) => <Link key={path} className="hover:text-white hover:underline" to={`${base}/policies/${path}`}>{p.title}</Link>)}
-            <FeedbackButton base={`public/hotels/${slug}`} who={`${h.name} and ${"NTSHOTEL"}`} />
+            <FeedbackButton base={`public/hotels/${slug}`} who={h.name} />
           </div>
         </div>
       </footer>

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { api, post } from "../lib/api";
 import { useAuth, type Me } from "../lib/auth";
-import { BrandLogo } from "../components/Brand";
+import { BrandLogo, useHotelBrand } from "../components/Brand";
 import { Loader } from "../components/Loader";
 import { ProfileMenu, roleName } from "../components/ProfileMenu";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -132,6 +132,7 @@ export function Account() {
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const [signedOut, setSignedOut] = useState("");
+  useHotelBrand(me?.is_platform_admin ? null : me?.tenant);
 
   const signInPath = exit || signedOut || "/login";
   if (loading) return <Spinner />;

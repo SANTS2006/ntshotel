@@ -10780,6 +10780,67 @@
                 }
             }
         },
+        "/api/v1/public/hotels/{slug}/icon.png": {
+            "get": {
+                "operationId": "v1_public_hotels_icon.png_retrieve",
+                "description": "The uploaded logo on the hotel's colour, or its initials when there is no logo.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/public/hotels/{slug}/manifest/": {
+            "get": {
+                "operationId": "v1_public_hotels_manifest_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/public/hotels/{slug}/offers/": {
             "get": {
                 "operationId": "v1_public_hotels_offers_list",

@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { post, rows, tokens, type Row } from "../lib/api";
 import { isCustomer, useAuth } from "../lib/auth";
-import { BrandLogo } from "./Brand";
+import { BrandLogo, useHotelBrand } from "./Brand";
+import { InstallApp } from "./InstallApp";
 import { Loader } from "./Loader";
 import { ProfileMenu } from "./ProfileMenu";
 import { ThemeToggle } from "./ThemeToggle";
@@ -211,8 +212,8 @@ export function Layout() {
     .map((list) => list.some((to) => to !== "/app" && under(to)))
     .reduce((exists, mine) => exists && !mine);
   // the session only carries the web code; the public profile has the name people know the hotel by
-  const hotel = useData<{ name?: string }>(!platform && me?.tenant ? `public/hotels/${me.tenant}/` : null);
-  const hotelName = hotel.data?.name || label(me?.tenant ?? "");
+  const hotel = useHotelBrand(platform ? null : me?.tenant);
+  const hotelName = hotel?.name || label(me?.tenant ?? "");
   const narrow = rail && !open;
 
   return (
@@ -225,7 +226,7 @@ export function Layout() {
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg logo-chip p-1"><BrandLogo className="size-7" /></span>
           <span className={`min-w-0 ${narrow ? "lg:sr-only" : ""}`}>
             <span className="block truncate text-sm font-semibold tracking-wide text-white">{platform ? "NTSHOTEL" : hotelName}</span>
-            <span className="block text-[0.65rem] uppercase tracking-[0.18em] text-gold">{platform ? "Platform" : customer ? "Guest area" : "NTSHOTEL"}</span>
+            <span className="block text-[0.65rem] uppercase tracking-[0.18em] text-gold">{platform ? "Platform" : customer ? "Guest area" : (me?.role_name ?? "Staff")}</span>
           </span>
           <button type="button" className="ml-auto rounded-lg p-1.5 hover:bg-white/10 lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X className="size-5" /></button>
         </div>
@@ -275,9 +276,11 @@ export function Layout() {
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <GoTo items={items} bookings={!platform && can("reservations.view")} />
-            {!platform && me?.tenant && (
-              <Link to={`/hotels/${me.tenant}`} title="View the hotel website" aria-label="View the hotel website" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 max-sm:hidden"><ExternalLink className="size-5" /></Link>
-            )}
+            <Link to={platform || !me?.tenant ? "/" : `/hotels/${me.tenant}`} title="Go to the website" aria-label="Go to the website"
+              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100">
+              <ExternalLink className="size-4" aria-hidden="true" /><span className="max-sm:hidden">Website</span>
+            </Link>
+            <InstallApp />
             <ThemeToggle />
             {!platform && <Notifications key={me?.role ?? ""} />}
             <ProfileMenu />

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Inbox, Loader2, MoreHorizontal, Search, X } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Inbox, MoreHorizontal, Search, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { api, rows, type Row } from "../lib/api";
 import { Loader, LogoMark } from "./Loader";
@@ -48,7 +49,7 @@ export const buttonClass = (variant: NonNullable<ButtonProps["variant"]> = "prim
 export function Button({ variant = "primary", size = "md", busy, className = "", children, ...props }: ButtonProps) {
   return (
     <button type="button" {...props} disabled={busy || props.disabled} className={`${buttonClass(variant, size)} ${className}`}>
-      {busy && <Loader2 className="size-4 animate-spin" />}
+      {busy && <span className={variant === "primary" || variant === "danger" ? "[&_.loader-ring]:!border-white/30 [&_.loader-ring]:!border-t-white" : ""}><LogoMark size="size-5" /></span>}
       {children}
     </button>
   );
@@ -331,10 +332,10 @@ export function Modal({ title, open, onClose, children, side }: {
     };
   }, [open]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div className={`fixed inset-0 z-40 flex bg-navy/45 backdrop-blur-[2px] ${side ? "justify-end" : "items-end justify-center overflow-y-auto sm:items-start sm:p-4"}`}
+        <motion.div className={`fixed inset-0 z-[60] flex bg-navy/45 backdrop-blur-[2px] ${side ? "justify-end" : "items-end justify-center overflow-y-auto sm:items-start sm:p-4"}`}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={onClose}>
           <motion.div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}
             className={side
@@ -349,7 +350,8 @@ export function Modal({ title, open, onClose, children, side }: {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -386,7 +388,7 @@ export function ConfirmHost() {
 export type Field = {
   name: string;
   label?: string;
-  type?: "text" | "email" | "password" | "number" | "money" | "date" | "time" | "textarea" | "select" | "checkbox" | "ref" | "multiref" | "weekdays" | "lines" | "file" | "checks";
+  type?: "text" | "email" | "password" | "number" | "money" | "date" | "time" | "textarea" | "select" | "checkbox" | "ref" | "multiref" | "weekdays" | "lines" | "file" | "checks" | "color";
   options?: (string | { value: string; label: string })[];
   /** for ref/multiref: list endpoint and how to caption each row */
   endpoint?: string;
@@ -474,10 +476,25 @@ function Checks({ field, value, onChange }: { field: Field; value: any; onChange
   );
 }
 
+/** The browser's own colour picker (every colour, not a short list), with the hex code beside it. */
+function ColorPicker({ value, onChange, label: what, fallback }: { value: any; onChange: (v: string) => void; label: string; fallback: string }) {
+  const hex = /^#[0-9a-f]{6}$/i.test(value ?? "") ? String(value) : fallback;
+  return (
+    <div className="flex items-center gap-3">
+      <input type="color" aria-label={`Pick the ${what}`} value={hex} onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-16 cursor-pointer rounded-lg border border-line bg-surface p-1" />
+      <input className="input max-w-36 font-mono uppercase" aria-label={`The ${what} as a hex code`} maxLength={7} value={value ?? hex}
+        onChange={(e) => onChange(e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`)} />
+      <span aria-hidden="true" className="size-8 rounded-full border border-line" style={{ background: hex }} />
+    </div>
+  );
+}
+
 function Control({ field, value, onChange }: { field: Field; value: any; onChange: (v: any) => void }) {
   const type = field.type ?? "text";
   const placeholder = field.placeholder ?? `Enter your ${nameOf(field)}`;
   if (type === "checks") return <Checks field={field} value={value} onChange={onChange} />;
+  if (type === "color") return <ColorPicker value={value} onChange={onChange} label={nameOf(field)} fallback={String(field.default ?? "#0f4c81")} />;
   if (type === "file")
     return <input className="input" type="file" accept="image/jpeg,image/png,image/webp" required={field.required}
       onChange={(e) => onChange(e.target.files?.[0])} />;
@@ -550,7 +567,7 @@ export function clean(values: Row, fields: Field[], initial: Row = {}): Row {
   return out;
 }
 
-const WIDE = ["textarea", "lines", "checks", "weekdays", "checkbox", "multiref", "file"];
+const WIDE = ["textarea", "lines", "checks", "weekdays", "checkbox", "multiref", "file", "color"];
 
 export function Form({ fields, initial, submit, onSubmit }: {
   fields: Field[];

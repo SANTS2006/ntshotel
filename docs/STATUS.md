@@ -447,3 +447,11 @@ profile picture upload was not tried against the real Cloudinary account.
 - **PWA**: manifest, service worker and offline page (production build only). The service worker never caches the API, sockets, media or pages.
 - **Configuration names**: `MONIME_ACCESS_TOKEN` (was `MONIME_API_KEY`) and `GOOGLE_OAUTH_CLIENT_ID` only; no Google client secret is used.
 - **Not verified live**: Brevo delivery, WhatsApp numbers (set in hotel/platform settings), and the installed-PWA experience on a real device.
+
+## Hotel branding, installable app
+
+- Onboarding and editing a hotel (platform admin → Hotels) take a logo and a primary and secondary colour from a full colour picker. The same picker is in the hotel's own Settings.
+- A hotel's colours, name and logo theme its website, its system, sign-in pages and loaders. With no logo the hotel's first letters are shown. No NTSHOTEL name or mark appears inside a hotel's pages.
+- Website and system are linked both ways for signed-in people; every sign-in page's website button goes to that hotel's site (or the platform's).
+- Each hotel serves its own web app manifest and home-screen icon (`/api/v1/public/hotels/<slug>/manifest/`), so installing from a hotel's site installs that hotel. An "Install" button appears where the browser allows it; iPhones get Add to Home Screen steps.
+- The service worker is active in the production build only, so install is available after deploying.

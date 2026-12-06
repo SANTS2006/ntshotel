@@ -114,3 +114,16 @@ def test_guests_list_only_their_own_receipts():
     assert [r["amount"] for r in mine] == ["50.00"]
     assert api(users[1]).get("/api/v1/my/receipts/").data == []
     assert api(users[1]).get(f"/api/v1/my/receipts/{mine[0]['id']}/").status_code == 404
+
+
+def test_platform_admins_can_use_google_but_it_never_creates_one():
+    User.objects.create_user("admin@gmail.com", "Pw-Strong-123!", is_platform_admin=True, is_staff=True)
+    assert sign_in(credential("stranger@gmail.com"), "platform", accept_terms=True).status_code == 403
+    assert not User.objects.filter(email="stranger@gmail.com").exists()
+    ok = sign_in(credential("admin@gmail.com"), "platform")
+    assert ok.status_code == 200 and ok.data["access"], ok.data
+    assert sign_in(credential("admin@gmail.com", sub="another"), "platform").status_code == 403
+    # a hotel guest with the same address is not a platform admin
+    tenant, _ = make_hotel("Hotel A", "hotel-a", "a@a.test")
+    User.objects.create_user("guest@gmail.com", None, tenant=tenant, is_customer=True, email_verified=True)
+    assert sign_in(credential("guest@gmail.com", sub="g"), "platform").status_code == 403

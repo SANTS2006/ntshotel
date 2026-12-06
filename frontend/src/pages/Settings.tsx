@@ -1,5 +1,6 @@
 /** The hotel's branding, operating options and cancellation policy. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { setBrand, useBrand } from "../components/Brand";
 import { api, type Row } from "../lib/api";
 import { ErrorNote, Form, Notice, PageHeader, Section, Skeleton, Tabs, useData, type Field } from "../components/ui";
 import { Policies } from "./Office";
@@ -8,8 +9,8 @@ const PROFILE: Field[] = [
   { name: "name", required: true, label: "Hotel name" },
   { name: "description", type: "textarea" },
   { name: "logo", type: "file", help: "JPEG, PNG or WebP, up to 5 MB. Leave empty to keep the current logo." },
-  { name: "primary_color", help: "Like #0f766e" },
-  { name: "secondary_color", help: "Like #f2a900" },
+  { name: "primary_color", type: "color", default: "#0f4c81", help: "Buttons, headings and backgrounds across your website and system." },
+  { name: "secondary_color", type: "color", default: "#f2a900", help: "Accents and highlights." },
   { name: "address" },
   { name: "city" },
   { name: "contact_email", type: "email" },
@@ -75,6 +76,7 @@ export function Settings() {
   const { data, error, reload } = useData<Row>("hotel/settings/");
   const [saved, setSaved] = useState("");
   const [tab, setTab] = useState("profile");
+  const brand = useBrand();
   const save = (section: string) => async (values: Row) => {
     setSaved("");
     await api("hotel/settings/", { method: "PATCH", body: values });

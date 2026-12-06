@@ -2,9 +2,10 @@ import { motion } from "framer-motion";
 import { Globe } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BrandLogo } from "../components/Brand";
+import { BrandLogo, useHotelBrand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { ApiError, post } from "../lib/api";
+import type { Row } from "../lib/api";
 import { useAuth, websiteOf } from "../lib/auth";
 import { Button, ErrorNote, Form, Notice, buttonClass, useData } from "../components/ui";
 import { GoogleButton } from "../components/GoogleButton";
@@ -19,23 +20,31 @@ function useHotelName(slug: string) {
 /** `hotel` is the web code of the hotel this form belongs to; empty or "platform" means NTSHOTEL itself. */
 function Shell({ title, where, hotel, children }: { title: string; where?: string; hotel?: string | null; children: ReactNode }) {
   const own = hotel && hotel !== "platform" ? hotel : "";
-  const name = useHotelName(own);
+  const info = useHotelBrand(own || null);
+  const platform = useData<Row>(own ? null : "public/platform/").data;
+  const name = own ? info?.name : undefined;
   const website = websiteOf({ tenant: own || null });
+  const lines = own
+    ? [[info?.address, info?.city].filter(Boolean).join(", "), info?.contact_phone, info?.contact_email]
+    : [platform?.contact_email, platform?.contact_phone];
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="relative overflow-hidden bg-navy p-12 text-white max-lg:hidden lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-40 size-[34rem] rounded-full border border-gold/25" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 size-[22rem] rounded-full border border-accent/30" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 size-[22rem] rounded-full border border-gold/20" />
         <Link to={website} className="relative flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-xl logo-chip p-1"><BrandLogo className="size-9" /></span>
-          <span className="text-sm font-semibold uppercase tracking-[0.22em]">NTSHOTEL</span>
+          <span className="text-sm font-semibold uppercase tracking-[0.22em]">{own ? (name ?? "") : (platform?.name ?? "NTSHOTEL")}</span>
         </Link>
         <div className="relative">
-          <p className="display text-4xl leading-tight xl:text-5xl">Hospitality,<br />run with care.</p>
-          <span aria-hidden="true" className="mt-6 block h-px w-16 bg-gold" />
-          <p className="mt-6 max-w-sm text-sm leading-relaxed text-slate-300">Reservations, front desk, payments, housekeeping and staff in one place.</p>
+          <h2 className="display max-w-md text-4xl leading-tight">{own ? `Welcome to ${name ?? "our hotel"}` : "Run your hotel or hostel from one system"}</h2>
+          <p className="mt-6 max-w-sm text-sm leading-relaxed text-slate-300">
+            {own ? (info?.description || "Sign in to manage your stay, or to work with our team.") : "Reservations, front desk, payments, housekeeping and staff in one place."}
+          </p>
         </div>
-        <p className="relative text-xs text-slate-400">Each hotel sees only its own records.</p>
+        <ul className="relative space-y-1 text-xs text-slate-400">
+          {lines.filter(Boolean).map((l) => <li key={String(l)}>{l}</li>)}
+        </ul>
       </aside>
       <main className="relative flex items-center justify-center px-4 py-10">
         <ThemeToggle className="absolute right-4 top-4" />
@@ -47,7 +56,7 @@ function Shell({ title, where, hotel, children }: { title: string; where?: strin
           <div className="card !p-6 [&_button[type=submit]]:w-full">{children}</div>
           <Link to={website} className={`${buttonClass("secondary")} mt-4 w-full !whitespace-normal py-2 text-center`}>
             <Globe className="size-4 shrink-0" aria-hidden="true" />
-            {own ? `Visit the ${name ?? "hotel"} website` : "Visit the NTSHOTEL website"}
+            {own ? `Visit the ${name ?? "hotel"} website` : `Visit the ${platform?.name ?? "NTSHOTEL"} website`}
           </Link>
         </motion.div>
       </main>
@@ -109,7 +118,7 @@ export function Login() {
       <p className="mt-4 text-sm">
         <Link className="link" to={hotel ? `/forgot-password?hotel=${encodeURIComponent(hotel)}` : "/forgot-password"}>Forgot your password?</Link>
       </p>
-      {hotel && hotel !== "platform" && <GoogleButton tenant={hotel} onDone={done} />}
+      <GoogleButton tenant={hotel || "platform"} onDone={done} />
     </Shell>
   );
 }

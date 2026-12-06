@@ -59,6 +59,20 @@ def verify(token):
 @transaction.atomic
 def sign_in(tenant, identity, *, accept_terms, request=None):
     user = User.objects.select_for_update().filter(tenant=tenant, email=identity["email"]).first()
+    if tenant is None:
+        # NTSHOTEL itself: only a platform administrator that already exists. Google never creates one.
+        if user is None or not user.is_platform_admin:
+            raise GoogleError("Use your email and password for this address.", "google_not_authoritative", 403)
+        if not user.is_active or user.must_change_password:
+            raise GoogleError("Activate your account and set your password first.", status=403)
+        if user.google_sub and user.google_sub != identity["sub"]:
+            raise GoogleError("This account is linked to a different Google account.", status=403)
+        if not user.google_sub:
+            user.google_sub = identity["sub"]
+            log_action("auth.google_linked", request=request, user=user, resource=user)
+        user.last_login = timezone.now()
+        user.save(update_fields=["google_sub", "last_login"])
+        return user
     if user is None:
         if not accept_terms:
             raise GoogleError("Accept the Terms and Privacy Policy to create an account.", "terms_required")
@@ -95,7 +109,7 @@ def sign_in(tenant, identity, *, accept_terms, request=None):
 
 class GoogleInput(serializers.Serializer):
     credential = serializers.CharField(max_length=5000, trim_whitespace=False)
-    tenant = serializers.SlugField()
+    tenant = serializers.SlugField()  # a hotel's web code, or "platform" for NTSHOTEL itself
     accept_terms = serializers.BooleanField(default=False)
     otp = serializers.CharField(required=False, allow_blank=True, max_length=40, write_only=True)
 
@@ -119,9 +133,10 @@ class GoogleLoginView(APIView):
         s = GoogleInput(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
-        tenant = Tenant.objects.filter(slug=d["tenant"], status=Tenant.Status.ACTIVE).first()
+        platform = d["tenant"] == "platform"
+        tenant = None if platform else Tenant.objects.filter(slug=d["tenant"], status=Tenant.Status.ACTIVE).first()
         try:
-            if tenant is None:
+            if tenant is None and not platform:
                 raise GoogleError("Unknown hotel.")
             user = sign_in(tenant, verify(d["credential"]), accept_terms=d["accept_terms"], request=request)
         except GoogleError as e:
@@ -130,6 +145,6 @@ class GoogleLoginView(APIView):
         if refused:
             return refused
         refresh = RefreshToken.for_user(user)
-        refresh["tenant"] = str(tenant.pk)
+        refresh["tenant"] = str(tenant.pk) if tenant else None
         log_action("auth.login", request=request, user=user, tenant=tenant, new={"via": "google"})
         return cookies.put(Response({"access": str(refresh.access_token), "must_change_password": False}), refresh)

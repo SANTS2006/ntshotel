@@ -43,13 +43,13 @@
 @theme inline {
   --color-brand: var(--brand);
   --color-surface: var(--surface);
-  --color-navy: #101b2d;
+  --color-navy: var(--navy, #101b2d);
   --color-ink: var(--ink);
   --color-ink-700: var(--ink-700);
   --color-canvas: var(--canvas);
   --color-line: var(--line);
   --color-accent: #159a91;
-  --color-gold: #c6a46c;
+  --color-gold: var(--brand-2, #c6a46c);
   --color-ivory: var(--ivory);
   --color-sand: var(--sand);
   --font-sans: "Inter", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, Roboto, sans-serif;
@@ -111,7 +111,7 @@
 @layer base { .dark .\!text-brand { color: color-mix(in oklab, var(--brand) 50%, white) !important; } }
 
 /* Waiting: a turning ring around the mark. */
-.loader-ring { border: 3px solid color-mix(in oklab, var(--color-accent) 18%, transparent); border-top-color: var(--color-accent); animation: loader-turn 0.9s linear infinite; }
+.loader-ring { border: 3px solid color-mix(in oklab, var(--brand) 18%, transparent); border-top-color: var(--brand); animation: loader-turn 0.9s linear infinite; }
 .loader-pulse { animation: loader-breathe 1.8s ease-in-out infinite; }
 .dark .logo-chip img.loader-pulse { background: transparent; padding: 0; }
 @keyframes loader-turn { to { transform: rotate(360deg); } }

@@ -4,7 +4,7 @@ import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { post, rows, type Row } from "../lib/api";
 import { isCustomer, useAuth } from "../lib/auth";
-import { BrandLogo } from "../components/Brand";
+import { BrandLogo, useHotelBrand } from "../components/Brand";
 import { Parallax, Reveal, Tilt } from "../components/Motion";
 import { Badge, Button, ErrorNote, Form, Modal, Notice, Spinner, buttonClass, useData } from "../components/ui";
 import { bookable, BookingForm, Section, useHotel, usePageInfo } from "./HotelPages";
@@ -208,6 +208,7 @@ function EventInquiry({ slug, venues }: { slug: string; venues: Row[] }) {
 export function MyBookings() {
   const { slug } = useParams();
   const { me, loading } = useAuth();
+  useHotelBrand(slug);
   if (loading) return <Spinner />;
   if (isCustomer(me)) return <Navigate to="/app/my-bookings" replace />;
   return (
@@ -225,6 +226,7 @@ export function MyBookings() {
 export function PaymentReturn() {
   const { slug, reference } = useParams();
   const [params] = useSearchParams();
+  useHotelBrand(slug);
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center p-6 text-center">
       <BrandLogo className="mb-6 size-14" />
@@ -240,6 +242,7 @@ export function PaymentReturn() {
 export function QrPortal() {
   const { token } = useParams();
   const { data, error } = useData<Row>(`public/qr/${token}/`);
+  useHotelBrand(data?.hotel?.slug);
   const [sent, setSent] = useState<Row | null>(null);
   const status = useData<Row>(sent ? `public/qr/${token}/requests/${sent.id}/` : null);
   if (!data) return error ? <div className="p-6"><ErrorNote message="This code is not valid." /></div> : <Spinner />;

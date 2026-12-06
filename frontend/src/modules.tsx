@@ -365,8 +365,13 @@ export const RESOURCES: Resource[] = [
   }),
   resource({
     slug: "hotels", title: "Hotels", group: "Platform", endpoint: "tenants/", perms: ["platform"],
-    columns: cols("name slug city country status created_at"),
-    create: { label: "Onboard hotel", fields: [req("name"), f("slug", { help: "Used in the web address. Empty derives it from the name." }), select("category", "hotel hostel resort guest_house lodge apartment other"), req("country"), req("city"), req("address"), f("currency", { default: "SLE" }), f("timezone", { default: "Africa/Freetown" }), f("contact_email", { type: "email" }), req("admin_name"), req("admin_email", { type: "email" })] },
+    columns: [
+      { key: "name", render: (r) => <a className="link" href={`/hotels/${r.slug}`} target="_blank" rel="noreferrer">{r.name}</a> },
+      ...cols("slug city country status created_at"),
+      { key: "website", title: "Website", render: (r) => <a className="link" href={`/hotels/${r.slug}`} target="_blank" rel="noreferrer">Visit website</a> },
+    ],
+    create: { label: "Onboard hotel", fields: [req("name"), f("slug", { help: "Used in the web address. Empty derives it from the name." }), select("category", "hotel hostel resort guest_house lodge apartment other"), f("logo", { type: "file", help: "JPEG, PNG or WebP, up to 5 MB. Without one, the hotel's first letters stand in." }), f("primary_color", { type: "color", default: "#0f4c81", help: "Buttons, headings and backgrounds across the hotel's website and system." }), f("secondary_color", { type: "color", default: "#f2a900", help: "Accents and highlights." }), req("country"), req("city"), req("address"), f("currency", { default: "SLE" }), f("timezone", { default: "Africa/Freetown" }), f("contact_email", { type: "email" }), f("contact_phone"), f("whatsapp_number"), req("admin_name"), req("admin_email", { type: "email" })] },
+    edit: { fields: [req("name"), select("category", "hotel hostel resort guest_house lodge apartment other"), f("description", { type: "textarea" }), f("logo", { type: "file", help: "Leave empty to keep the current logo." }), f("primary_color", { type: "color" }), f("secondary_color", { type: "color" }), f("country"), f("city"), f("address"), f("currency"), f("timezone"), f("contact_email", { type: "email" }), f("contact_phone"), f("whatsapp_number")] },
     actions: [
       { label: "Payment account", path: "payment-account/", initial: (r) => ({
         financial_account_id: r.settings?.monime_financial_account_id ?? "",

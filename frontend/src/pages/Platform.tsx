@@ -5,6 +5,8 @@ import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
 import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
 import { Parallax, Reveal, ScrollProgress, Tilt } from "../components/Motion";
+import { InstallApp } from "../components/InstallApp";
+import { useAuth } from "../lib/auth";
 import { ThemeToggle } from "../components/ThemeToggle";
 import type { Row } from "../lib/api";
 import { useData } from "../components/ui";
@@ -73,6 +75,7 @@ export function WhatsAppButton({ number }: { number?: string }) {
 export function Platform() {
   const { data } = useData<Row>("public/platform/");
   const name = data?.name ?? "NTSHOTEL";
+  const { me } = useAuth();
 
   useEffect(() => {
     setPage({
@@ -126,7 +129,11 @@ export function Platform() {
             {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 transition hover:text-ink max-sm:hidden">{l}</a>)}
             <a href="#contact" className="link sm:hidden">Contact</a>
           </nav>
-          <ThemeToggle className="ml-auto" />
+          <div className="ml-auto flex items-center gap-2">
+            <InstallApp />
+            {me && <a href="/app" className="inline-flex min-h-10 items-center rounded-lg bg-brand px-3 text-sm font-medium text-white hover:brightness-110">Open system</a>}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main id="top">

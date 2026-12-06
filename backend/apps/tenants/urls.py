@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import messages, website
+from . import messages, pwa, website
 from .views import BranchViewSet, DepartmentViewSet, HotelPolicyView, HotelSettingsView, PublicTenantView, TenantViewSet
 
 router = DefaultRouter()
@@ -18,6 +18,8 @@ urlpatterns = [path("public/hotels/<slug:slug>/", PublicTenantView.as_view()), p
                path("hotel/settings/", HotelSettingsView.as_view()),
                path("hotel/website/", website.WebsiteContentView.as_view()),
                path("public/platform/", website.PublicPlatformView.as_view()),
+               path("public/hotels/<slug:slug>/manifest/", pwa.HotelManifestView.as_view()),
+               path("public/hotels/<slug:slug>/icon.png", pwa.HotelIconView.as_view()),
                path("public/platform/contact/", messages.SubmitView.as_view()),
                path("public/platform/feedback/", messages.FeedbackSubmitView.as_view()),
                path("public/hotels/<slug:slug>/contact/", messages.SubmitView.as_view()),
