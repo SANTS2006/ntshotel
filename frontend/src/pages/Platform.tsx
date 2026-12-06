@@ -1,13 +1,25 @@
 /** The platform's own public website. It lists only what the system does. */
 import { ArrowRight, BedDouble, CalendarCheck, CreditCard, Globe, Mail, MessageCircle, Phone, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
 import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
+import { Parallax, Reveal, ScrollProgress, Tilt } from "../components/Motion";
 import { ThemeToggle } from "../components/ThemeToggle";
 import type { Row } from "../lib/api";
 import { useData } from "../components/ui";
 import { setPage } from "../lib/seo";
+
+const Hero3D = lazy(() => import("../components/Hero3D"));
+const canDraw3D = () => typeof window !== "undefined" && "WebGLRenderingContext" in window;
+
+const FAQ = [
+  ["Who is it for?", "Hotels, guest houses and hostels that want bookings, the front desk, payments, housekeeping and staff in one place."],
+  ["Does each property get its own website?", "Yes. Every property has its own booking website with rooms, photos, policies, a contact form and direct booking."],
+  ["Is one hotel's data visible to another?", "No. Each property's data is kept apart, and staff only ever see their own property."],
+  ["How do guests pay?", "Through the payment methods the payment provider offers. A booking is only confirmed after the provider confirms the payment to our servers."],
+  ["How do I get started?", "Send us a message from the contact section and we will set up your property."],
+] as const;
 
 const FEATURES = [
   { icon: CalendarCheck, title: "Reservations and front desk", text: "Availability that cannot double-book, check-in, check-out and guest folios." },
@@ -32,7 +44,7 @@ const SERVICES = [
   ["Backups", "Nightly encrypted backups of your records."],
 ];
 
-const LINKS = ["features", "benefits", "services", "pricing", "contact"];
+const LINKS = ["features", "benefits", "services", "faq", "pricing", "contact"];
 
 /** Five clicks on the empty part of the bar open the sign-in page. A convenience only: sign-in is what protects it. */
 function HiddenDoor() {
@@ -73,25 +85,31 @@ export function Platform() {
         { "@type": "WebSite", name, url: window.location.origin },
         { "@type": "SoftwareApplication", name, applicationCategory: "BusinessApplication", operatingSystem: "Web",
           offers: { "@type": "Offer", availability: "https://schema.org/InStock" } },
+        { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
       ] },
     });
   }, [name, data?.contact_email, data?.contact_phone]);
 
   const list = (items: string[][]) => (
-    <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
+    <div className="grid gap-6 md:grid-cols-3">
       {items.map(([title, text]) => (
-        <div key={title} className="border-t border-ink/15 pt-5">
-          <h3 className="font-semibold">{title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
-        </div>
+        <Tilt key={title}>
+          <div className="card h-full !p-6">
+            <span aria-hidden="true" className="mb-4 block h-1 w-10 rounded-full bg-gold" />
+            <h3 className="font-semibold">{title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+          </div>
+        </Tilt>
       ))}
     </div>
   );
   const section = (id: string, eyebrow: string, title: string, children: React.ReactNode, tone = "") => (
     <section id={id} className={`scroll-mt-16 ${tone}`}>
       <div className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
-        <p className="eyebrow !text-brand">{eyebrow}</p>
-        <h2 className="display mb-10 mt-2 text-3xl md:text-4xl">{title}</h2>
+        <Reveal>
+          <p className="eyebrow !text-brand">{eyebrow}</p>
+          <h2 className="display mb-10 mt-2 text-3xl md:text-4xl">{title}</h2>
+        </Reveal>
         {children}
       </div>
     </section>
@@ -99,6 +117,7 @@ export function Platform() {
 
   return (
     <div className="bg-surface">
+      <ScrollProgress />
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
           <a href="#top" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.16em]"><BrandLogo />{name}</a>
@@ -123,28 +142,43 @@ export function Platform() {
                 <a href="#features" className="inline-flex min-h-12 items-center rounded-lg border border-white/25 px-6 text-sm font-medium transition hover:bg-white/10">See what it does</a>
               </div>
             </div>
-            <div className="relative mx-auto w-full max-w-sm rounded-[2rem] logo-chip p-8 shadow-float max-lg:hidden">
-              <img src="/logo.png" alt={`${name} logo`} width={512} height={512} className="w-full" />
-            </div>
+            <Parallax className="relative mx-auto aspect-square w-full max-w-md max-lg:hidden" amount={30}>
+              <div aria-hidden="true" className="absolute inset-6 rounded-full bg-brand/25 blur-3xl" />
+              {canDraw3D()
+                ? <Suspense fallback={null}><Hero3D color="#26446e" /></Suspense>
+                : <img src="/logo.png" alt={`${name} logo`} width={512} height={512} className="relative w-full rounded-[2rem] logo-chip p-8" />}
+            </Parallax>
           </div>
         </div>
         {section("features", "Features", "Everything the property needs", (
-          <ul className="grid gap-x-10 sm:grid-cols-2">
+          <ul className="grid gap-6 sm:grid-cols-2">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-5 border-t border-line py-6">
+              <li key={title}><Tilt><div className="card flex h-full gap-5 !p-6">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon className="size-5" aria-hidden="true" /></span>
                 <span>
                   <h3 className="font-semibold">{title}</h3>
                   <p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p>
                 </span>
-              </li>
+              </div></Tilt></li>
             ))}
           </ul>
         ))}
         {section("benefits", "Benefits", "Why use it", list(BENEFITS), "bg-ivory")}
         {section("services", "Services", "What we do for you", list(SERVICES))}
+        {section("faq", "Questions", "Good to know", (
+          <div className="grid gap-4 md:grid-cols-2">
+            {FAQ.map(([q, a], i) => (
+              <Reveal key={q} delay={(i % 2) * 0.08}>
+                <details className="card group !p-5">
+                  <summary className="cursor-pointer list-none font-semibold marker:hidden">{q}</summary>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{a}</p>
+                </details>
+              </Reveal>
+            ))}
+          </div>
+        ), "bg-ivory")}
         {section("pricing", "Pricing", "A price for your property", (
-          <p className="max-w-2xl whitespace-pre-line rounded-2xl border border-gold/40 bg-ivory p-8 text-lg leading-relaxed text-slate-700">{data?.pricing || "Ask us for a quotation for your property."}</p>
+          <Reveal><p className="max-w-2xl whitespace-pre-line rounded-2xl border border-gold/40 bg-ivory p-8 text-lg leading-relaxed text-slate-700 shadow-float">{data?.pricing || "Ask us for a quotation for your property."}</p></Reveal>
         ))}
         {section("contact", "Contact", "Talk to us", (
           <div className="grid items-start gap-8 lg:grid-cols-2">

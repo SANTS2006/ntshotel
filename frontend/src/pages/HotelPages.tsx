@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 
 import { post, type Row } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Form, Modal, Notice, Spinner, useData } from "../components/ui";
+import { Reveal, ScrollProgress, Tilt } from "../components/Motion";
 import { setPage } from "../lib/seo";
 import { ProfileMenu } from "../components/ProfileMenu";
 import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
@@ -32,7 +33,7 @@ export function usePageInfo(hotel: Row, title: string, description?: string, ima
       description: description || hotel.description || [hotel.name, hotel.city].filter(Boolean).join(", "),
       image: image || hotel.logo,
       jsonLd: {
-        "@type": "Hotel", name: hotel.name, description: hotel.description || undefined, telephone: hotel.contact_phone || undefined,
+        "@type": "Hotel", name: hotel.name, image: image || hotel.logo || undefined, description: hotel.description || undefined, telephone: hotel.contact_phone || undefined,
         email: hotel.contact_email || undefined, url: `${window.location.origin}/hotels/${hotel.slug}`,
         address: { "@type": "PostalAddress", streetAddress: hotel.address || undefined, addressLocality: hotel.city || undefined, addressCountry: hotel.country || undefined },
       },
@@ -116,6 +117,7 @@ export function HotelShell() {
           </div>
         </div>
       </header>
+      <ScrollProgress />
       <main className="flex-1">
         <Outlet context={{ slug, hotel: h, guest } satisfies HotelContext} />
       </main>
@@ -140,8 +142,10 @@ export function HotelShell() {
 export function Section({ title, eyebrow, children }: { title: string; eyebrow?: string; children: ReactNode }) {
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
-      {eyebrow && <p className="eyebrow !text-brand">{eyebrow}</p>}
-      <h2 className="display mb-6 mt-1 text-3xl md:text-4xl">{title}</h2>
+      <Reveal>
+        {eyebrow && <p className="eyebrow !text-brand">{eyebrow}</p>}
+        <h2 className="display mb-6 mt-1 text-3xl md:text-4xl">{title}</h2>
+      </Reveal>
       {children}
     </section>
   );
@@ -279,7 +283,7 @@ export function Policy() {
 // ------------------------------------------------------------------ rooms
 function RoomCard({ room, base, currency }: { room: Row; base: string; currency: string }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-sand bg-surface">
+    <Tilt><article className="group flex h-full flex-col overflow-hidden rounded-xl border border-sand bg-surface shadow-sm transition-shadow hover:shadow-float">
       {room.images[0]
         ? <div className="overflow-hidden"><img src={room.images[0].url} loading="lazy" alt={room.images[0].caption || `${room.category} room ${room.number}`} className="aspect-4/3 w-full object-cover transition duration-500 group-hover:scale-[1.03]" /></div>
         : <div aria-hidden="true" className="display flex aspect-4/3 w-full items-center justify-center bg-sand/60 text-2xl text-stone-400">{room.category}</div>}
@@ -295,7 +299,7 @@ function RoomCard({ room, base, currency }: { room: Row; base: string; currency:
           <Link className="link text-sm" to={`${base}/rooms/${room.id}`}>View and book</Link>
         </div>
       </div>
-    </article>
+    </article></Tilt>
   );
 }
 

@@ -5,6 +5,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { post, rows, type Row } from "../lib/api";
 import { isCustomer, useAuth } from "../lib/auth";
 import { BrandLogo } from "../components/Brand";
+import { Parallax, Reveal, Tilt } from "../components/Motion";
 import { Badge, Button, ErrorNote, Form, Modal, Notice, Spinner, buttonClass, useData } from "../components/ui";
 import { bookable, BookingForm, Section, useHotel, usePageInfo } from "./HotelPages";
 
@@ -63,7 +64,7 @@ export function HotelSite() {
       <div className={`relative isolate overflow-hidden ${picture ? "" : "bg-navy text-white"}`}>
         {picture ? (
           <>
-            <img src={picture.url} alt={picture.caption || `A room at ${h.name}`} className="absolute inset-0 -z-20 size-full object-cover" />
+            <Parallax className="absolute inset-x-0 -inset-y-10 -z-20" amount={40}><img src={picture.url} alt={picture.caption || `A room at ${h.name}`} className="size-full object-cover" /></Parallax>
             <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-ivory via-ivory/85 to-ivory/10 max-md:via-ivory/90 max-md:to-ivory/60" />
           </>
         ) : (
@@ -104,7 +105,7 @@ export function HotelSite() {
         <Section eyebrow="Stay" title="Featured rooms">
           <div className="space-y-6">
             {rooms.data.slice(0, 3).map((r, i) => (
-              <article key={r.id} className="group grid overflow-hidden rounded-xl border border-sand bg-surface md:grid-cols-2">
+              <Reveal as="article" key={r.id} className="group grid overflow-hidden rounded-xl border border-sand bg-surface shadow-sm transition-shadow hover:shadow-float md:grid-cols-2">
                 {r.images[0]
                   ? <div className={`overflow-hidden ${i % 2 ? "md:order-last" : ""}`}><img src={r.images[0].url} loading="lazy" alt={r.images[0].caption || `${r.category} room ${r.number}`} className="aspect-4/3 size-full object-cover transition duration-700 group-hover:scale-[1.03]" /></div>
                   : <div aria-hidden="true" className={`display flex min-h-52 items-center justify-center bg-sand/60 text-3xl text-stone-400 ${i % 2 ? "md:order-last" : ""}`}>{r.category}</div>}
@@ -116,7 +117,7 @@ export function HotelSite() {
                   <p className="mt-4 text-sm text-stone-500">From {h.currency} {r.price_per_night} a night</p>
                   <Link className="link mt-5 inline-flex items-center gap-2 self-start text-sm" to={`/hotels/${slug}/rooms/${r.id}`}>View and book <ArrowRight className="size-4" aria-hidden="true" /></Link>
                 </div>
-              </article>
+              </Reveal>
             ))}
           </div>
           <Link className="link mt-6 inline-block text-sm" to={`/hotels/${slug}/rooms`}>See all rooms</Link>
@@ -127,13 +128,13 @@ export function HotelSite() {
         <Section eyebrow="Together" title="Packages">
           <div className="grid gap-x-8 gap-y-6 md:grid-cols-3">
             {packages.data.map((p) => (
-              <div key={p.id} className="border-t border-ink/20 pt-5">
+              <Tilt key={p.id}><div className="card h-full !p-6">
                 <h3 className="display text-2xl">{p.name}</h3>
                 <p className="mt-2 text-sm text-stone-600">{p.description}</p>
                 <p className="mt-3 text-sm font-medium">{h.currency} {p.price} per stay{Number(p.room_discount_percent) > 0 && `, ${p.room_discount_percent}% off rooms`}</p>
                 {!!p.includes.length && <p className="mt-1 text-xs text-stone-500">Includes {p.includes.join(", ")}</p>}
                 <p className="text-xs text-stone-500">Minimum {p.min_nights} night(s)</p>
-              </div>
+              </div></Tilt>
             ))}
           </div>
         </Section>
@@ -143,11 +144,11 @@ export function HotelSite() {
         <Section eyebrow="Save" title="Offers">
           <div className="grid gap-4 md:grid-cols-3">
             {offers.data.map((o) => (
-              <div key={o.code} className="rounded-xl border border-gold/50 bg-surface p-6">
+              <Tilt key={o.code}><div className="h-full rounded-xl border border-gold/50 bg-surface p-6">
                 <h3 className="display text-xl">{o.name}</h3>
                 <p className="mt-1 text-sm text-stone-600">{o.description}</p>
                 <p className="mt-4 text-sm">Code <b className="rounded border border-dashed border-gold px-1.5 py-0.5 font-mono">{o.code}</b>: {o.kind === "percent" ? `${o.value}%` : `${h.currency} ${o.value}`} off, until {o.valid_to}</p>
-              </div>
+              </div></Tilt>
             ))}
           </div>
         </Section>
