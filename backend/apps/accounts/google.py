@@ -60,7 +60,7 @@ def verify(token):
 def sign_in(tenant, identity, *, accept_terms, request=None):
     user = User.objects.select_for_update().filter(tenant=tenant, email=identity["email"]).first()
     if tenant is None:
-        # NTSHOTEL itself: only a platform administrator that already exists. Google never creates one.
+        # NTS Hospitality Hub itself: only a platform administrator that already exists. Google never creates one.
         if user is None or not user.is_platform_admin:
             raise GoogleError("Use your email and password for this address.", "google_not_authoritative", 403)
         if not user.is_active or user.must_change_password:
@@ -95,8 +95,6 @@ def sign_in(tenant, identity, *, accept_terms, request=None):
             user.set_unusable_password()  # someone else may have registered this address and chosen the password
             user.email_verified = True
     else:
-        if not tenant.settings.get("google_staff_login"):
-            raise GoogleError("This hotel does not allow Google sign-in for staff.", status=403)
         if not user.is_active or user.must_change_password:
             raise GoogleError("Activate your account and set your password first.", status=403)
     if not user.google_sub:
@@ -109,7 +107,7 @@ def sign_in(tenant, identity, *, accept_terms, request=None):
 
 class GoogleInput(serializers.Serializer):
     credential = serializers.CharField(max_length=5000, trim_whitespace=False)
-    tenant = serializers.SlugField()  # a hotel's web code, or "platform" for NTSHOTEL itself
+    tenant = serializers.SlugField()  # a hotel's web code, or "platform" for NTS Hospitality Hub itself
     accept_terms = serializers.BooleanField(default=False)
     otp = serializers.CharField(required=False, allow_blank=True, max_length=40, write_only=True)
 

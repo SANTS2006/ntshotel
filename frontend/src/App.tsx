@@ -32,6 +32,7 @@ const GuestHome = page(() => import("./pages/GuestSpace"), "GuestHome");
 const GuestBookings = page(() => import("./pages/GuestSpace"), "GuestBookings");
 const GuestReceipts = page(() => import("./pages/GuestSpace"), "GuestReceipts");
 const GuestRequests = page(() => import("./pages/GuestSpace"), "GuestRequests");
+const SystemHealth = page(() => import("./pages/Health"), "SystemHealth");
 const Withdrawals = page(() => import("./pages/Withdrawals"), "Withdrawals");
 
 /** Anyone signed in. Staff, platform administrators and guests each get their own screens inside. */
@@ -108,6 +109,7 @@ export function App() {
           <Route path="audit" element={<AuditLog />} />
           <Route path="platform-pages" element={<PlatformPagesEditor />} />
           <Route path="shifts" element={<Shifts />} />
+          <Route path="health" element={<SystemHealth />} />
           <Route path="withdrawals" element={<Withdrawals />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Globe, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Globe, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { BrandLogo, useHotelBrand } from "../components/Brand";
@@ -17,7 +17,7 @@ function useHotelName(slug: string) {
   return useData<{ name?: string }>(slug && slug !== "platform" ? `public/hotels/${encodeURIComponent(slug)}/` : null).data?.name;
 }
 
-/** `hotel` is the web code of the hotel this form belongs to; empty or "platform" means NTSHOTEL itself. */
+/** `hotel` is the web code of the hotel this form belongs to; empty or "platform" means NTS Hospitality Hub itself. */
 type Swap = { text: string; label: string; to: string };
 
 /** The page every sign-in screen sits in: a form beside a panel in the hotel's own colours that says whose door this is.
@@ -26,7 +26,7 @@ function Shell({ title, where, hotel, children, flip, swap }: { title: string; w
   const own = hotel && hotel !== "platform" ? hotel : "";
   const info = useHotelBrand(own || null);
   const platform = useData<Row>(own ? null : "public/platform/").data;
-  const name = own ? info?.name : platform?.name ?? "NTSHOTEL";
+  const name = own ? info?.name : platform?.name ?? "NTS Hospitality Hub";
   const website = websiteOf({ tenant: own || null });
   const lines = own
     ? [[info?.address, info?.city].filter(Boolean).join(", "), info?.contact_phone, info?.contact_email]
@@ -44,13 +44,16 @@ function Shell({ title, where, hotel, children, flip, swap }: { title: string; w
             <h1 className="display text-3xl">{title}</h1>
             {where && <p className="mt-1 text-sm text-slate-500">to <span className="font-medium text-ink">{where}</span></p>}
             <div className="mt-6 [&_button[type=submit]]:w-full">{children}</div>
-            <p className="mt-6 flex items-center gap-2 text-xs text-slate-500">
-              <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
-              {own ? `Your details are used only by ${name ?? "this hotel"} and are never shown to any other hotel.` : "Each hotel's records stay separate from every other hotel's."}
-            </p>
-            <Link to={website} className="link mt-4 inline-flex items-center gap-2 text-sm">
+            {own && (
+              <p className="mt-6 flex items-center gap-2 text-xs text-slate-500">
+                <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                Your details are used only by {name ?? "this hotel"} and are never shown to any other hotel.
+              </p>
+            )}
+            <Link to={website} className="group mt-6 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-brand/30 bg-brand/5 px-5 text-sm font-semibold text-brand transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg">
               <Globe className="size-4 shrink-0" aria-hidden="true" />
-              Visit the {name ?? "hotel"} website
+              <span className="truncate">Visit the {name ? `${name} ` : ""}website</span>
+              <ArrowUpRight className="size-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </Link>
           </div>
         </motion.div>
@@ -132,7 +135,7 @@ export function Login() {
     <Shell title={registering ? "Create your account" : "Sign in"} where={hotelName} hotel={hotel} flip={registering}
       swap={registering ? { text: "Already have an account?", label: "Sign in", to: signIn(hotel) }
         : hotel && hotel !== "platform" ? { text: "New here? Create an account to book and manage your stays.", label: "Register", to: `/register?hotel=${encodeURIComponent(hotel)}` }
-        : { text: "Want your property on NTSHOTEL?", label: "Talk to us", to: "/#contact" }}>
+        : { text: "Want your property on NTS Hospitality Hub?", label: "Talk to us", to: "/#contact" }}>
       {registering ? (
         <RegisterForm slug={hotel} name={hotelName} onDone={() => navigate(`/login?hotel=${encodeURIComponent(hotel)}`, { state: { registered: true } })} />
       ) : choice ? (

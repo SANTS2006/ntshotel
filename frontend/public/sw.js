@@ -1,4 +1,4 @@
-// NTSHOTEL service worker: makes the site installable and keeps it usable on a bad connection.
+// NTS Hospitality Hub service worker: makes the site installable and keeps it usable on a bad connection.
 // It stores only public, unchanging files. Pages, the API, uploaded pictures and WebSockets always go to the network,
 // so nothing private (bookings, accounts, messages) is ever kept on the device by this file.
 const STATIC = "ntshotel-static-v2";

@@ -580,15 +580,33 @@ export function Form({ fields, initial, submit, onSubmit }: {
     ...initial,
   }));
   const [error, setError] = useState("");
+  const [problems, setProblems] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError("");
+    setProblems({});
     try {
       await onSubmit(clean(values, fields, initial));
     } catch (err: any) {
-      setError(err.message);
+      // a message about one field goes under that field; a wrong password or code goes under the box that holds it
+      const detail = err?.data?.detail;
+      const byField: Record<string, string> = {};
+      const rest: string[] = [];
+      if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+        for (const [k, v] of Object.entries(detail)) {
+          const text = (Array.isArray(v) ? v : [v]).map(String).join(" ");
+          if (fields.some((f) => f.name === k)) byField[k] = text;
+          else rest.push(text);
+        }
+      }
+      const secret = fields.find((f) => /^(password|old_password|otp|code)$/.test(f.name));
+      if (!Object.keys(byField).length && secret && (err?.status === 401 || /credential|password|otp|mfa|code/i.test(err?.code ?? ""))) byField[secret.name] = err.message;
+      if (Object.keys(byField).length) {
+        setProblems(byField);
+        setError(rest.join(" "));
+      } else setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -602,11 +620,12 @@ export function Form({ fields, initial, submit, onSubmit }: {
           const Wrap = f.type === "lines" || f.type === "weekdays" || f.type === "checks" || f.type === "multiref" ? "div" : "label";
           const tick = f.type === "checkbox";
           return (
-            <Wrap key={f.name} className={`block min-w-0 ${paired && WIDE.includes(f.type ?? "") ? "@md:col-span-2" : ""} ${tick ? "flex items-center gap-2.5 [&>input]:order-first" : ""}`}>
+            <Wrap key={f.name} data-invalid={problems[f.name] ? "" : undefined} className={`block min-w-0 ${paired && WIDE.includes(f.type ?? "") ? "@md:col-span-2" : ""} ${tick ? "flex items-center gap-2.5 [&>input]:order-first" : ""}`}>
               <span className={`block text-sm font-medium text-slate-700 ${tick ? "" : "mb-1.5"}`}>
                 {f.label ?? label(f.name)}{f.required && <span className="text-rose-600"> *</span>}
               </span>
-              <Control field={f} value={values[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />
+              <Control field={f} value={values[f.name]} onChange={(v) => (setProblems((p) => (p[f.name] ? { ...p, [f.name]: "" } : p)), setValues((s) => ({ ...s, [f.name]: v })))} />
+              {problems[f.name] && <span role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-rose-600"><AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />{problems[f.name]}</span>}
               {f.help && <span className={`block text-xs leading-relaxed text-slate-500 ${tick ? "" : "mt-1.5"}`}>{f.help}</span>}
             </Wrap>
           );

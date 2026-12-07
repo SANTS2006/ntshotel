@@ -1,7 +1,7 @@
 {
     "openapi": "3.0.3",
     "info": {
-        "title": "NTSHOTEL API",
+        "title": "NTS Hospitality Hub API",
         "version": "1.0.0",
         "description": "Send `Authorization: Bearer <access token>`. Errors are returned as `{\"error\": {\"code\": ..., \"detail\": ...}}`; records of another hotel answer 404."
     },
@@ -10092,6 +10092,24 @@
                             }
                         },
                         "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/health/": {
+            "get": {
+                "operationId": "v1_platform_health_retrieve",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
                     }
                 }
             }

@@ -65,12 +65,9 @@ def test_google_does_not_keep_a_password_set_before_the_email_was_proven():
     assert not User.objects.get(email="v@gmail.com").has_usable_password()
 
 
-def test_staff_need_the_hotel_to_allow_it_and_an_active_account():
+def test_staff_may_use_google_once_their_account_is_active():
     tenant, _ = make_hotel("Hotel A", "hotel-a", "a@a.test")
     staff = User.objects.create_user("s@gmail.com", "Pw-Strong-123!", tenant=tenant, role=tenant.roles.get(code="cashier"))
-    assert sign_in(credential("s@gmail.com")).status_code == 403
-    tenant.settings = {**tenant.settings, "google_staff_login": True}
-    tenant.save()
     assert sign_in(credential("s@gmail.com")).status_code == 200
     User.objects.filter(pk=staff.pk).update(must_change_password=True)
     assert sign_in(credential("s@gmail.com")).status_code == 403

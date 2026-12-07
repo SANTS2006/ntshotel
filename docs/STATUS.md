@@ -388,12 +388,12 @@ hold. The rooms of a booking cannot be swapped before arrival.
 - No platform fee or commission is taken from withdrawals (decided 2026-12-05: none for now).
 - Only one person is needed for a withdrawal (refunds by payout need two).
 
-## Render hosting, NTSHOTEL name and logo, search engines (2026-12-05)
+## Render hosting, NTS Hospitality Hub name and logo, search engines (2026-12-05)
 
 - One Django service serves the API, WebSockets and website: `render.yaml`, `build.sh`, `start.sh`, [RENDER.md](RENDER.md).
 - On Render, links in emails and elsewhere use https://ntshotel.onrender.com; localhost values are ignored.
 - Writes and WebSockets from other sites are refused; Content-Security-Policy added; visitor address taken from the proxy.
-- Name NTSHOTEL and the supplied logo (icons and social preview image in `frontend/public/`).
+- Name NTS Hospitality Hub and the supplied logo (icons and social preview image in `frontend/public/`).
 - Structured data, default preview image, `noindex` on private pages, staff screens loaded on demand.
 
 **Limits:** never deployed to Render. Signed-in screens not checked by eye under the new security headers. The proxy
@@ -451,7 +451,7 @@ profile picture upload was not tried against the real Cloudinary account.
 ## Hotel branding, installable app
 
 - Onboarding and editing a hotel (platform admin → Hotels) take a logo and a primary and secondary colour from a full colour picker. The same picker is in the hotel's own Settings.
-- A hotel's colours, name and logo theme its website, its system, sign-in pages and loaders. With no logo the hotel's first letters are shown. No NTSHOTEL name or mark appears inside a hotel's pages.
+- A hotel's colours, name and logo theme its website, its system, sign-in pages and loaders. With no logo the hotel's first letters are shown. No NTS Hospitality Hub name or mark appears inside a hotel's pages.
 - Website and system are linked both ways for signed-in people; every sign-in page's website button goes to that hotel's site (or the platform's).
 - Each hotel serves its own web app manifest and home-screen icon (`/api/v1/public/hotels/<slug>/manifest/`), so installing from a hotel's site installs that hotel. An "Install" button appears where the browser allows it; iPhones get Add to Home Screen steps.
 - The service worker is active in the production build only, so install is available after deploying.

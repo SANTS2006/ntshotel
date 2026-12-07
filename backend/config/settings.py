@@ -32,7 +32,7 @@ if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY must be set when DEBUG is false.")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "testserver"])
 
-PLATFORM_NAME = env("PLATFORM_NAME", default="NTSHOTEL")
+PLATFORM_NAME = env("PLATFORM_NAME", default="NTS Hospitality Hub")
 FRONTEND_URL = _site_url("FRONTEND_URL", "http://localhost:5173")
 # where the built front end is, for the prerendered public pages
 FRONTEND_DIST = env("FRONTEND_DIST", default="") or str(BASE_DIR.parent / "frontend" / "dist")
@@ -208,7 +208,7 @@ SIMPLE_JWT = {
     "CHECK_REVOKE_TOKEN": True,  # changing the password ends existing sessions
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "NTSHOTEL API", "VERSION": "1.0.0", "SERVE_INCLUDE_SCHEMA": False,
+    "TITLE": "NTS Hospitality Hub API", "VERSION": "1.0.0", "SERVE_INCLUDE_SCHEMA": False,
     "DESCRIPTION": "Send `Authorization: Bearer <access token>`. Errors are returned as "
                    "`{\"error\": {\"code\": ..., \"detail\": ...}}`; records of another hotel answer 404.",
     "ENUM_NAME_OVERRIDES": {  # stable names for choice sets that share a field name

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "NTSHOTEL: hotel and hostel management",
-  "short_name": "NTSHOTEL",
+  "name": "NTS Hospitality Hub: hotel and hostel management",
+  "short_name": "NTS Hub",
   "description": "Reservations, front desk, payments, housekeeping, staff and a direct booking website for every hotel and hostel.",
   "start_url": "/?source=pwa",
   "scope": "/",

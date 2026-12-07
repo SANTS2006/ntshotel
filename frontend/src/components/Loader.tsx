@@ -1,4 +1,4 @@
-/** Waiting, shown with the NTSHOTEL mark. */
+/** Waiting, shown with the NTS Hospitality Hub mark. */
 import { LogOut } from "lucide-react";
 import { BrandLogo } from "./Brand";
 

@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
 import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
-import { Parallax, Reveal, ScrollProgress, Tilt } from "../components/Motion";
+import { Parallax, Reveal, Tilt } from "../components/Motion";
 import { InstallApp } from "../components/InstallApp";
 import { useAuth } from "../lib/auth";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -92,7 +92,7 @@ export function WhatsAppButton({ number }: { number?: string }) {
 
 export function Platform() {
   const { data } = useData<Row>("public/platform/");
-  const name = data?.name ?? "NTSHOTEL";
+  const name = data?.name ?? "NTS Hospitality Hub";
   const { me } = useAuth();
 
   useEffect(() => {
@@ -138,7 +138,6 @@ export function Platform() {
 
   return (
     <div className="bg-surface">
-      <ScrollProgress />
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 w-[90%] max-w-none items-center gap-6">
           <a href="#top" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.16em]"><BrandLogo />{name}</a>

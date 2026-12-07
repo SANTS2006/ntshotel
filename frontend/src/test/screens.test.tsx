@@ -321,7 +321,7 @@ describe("public websites", () => {
   );
 
   it("opens sign-in only after five clicks on the empty part of the platform bar", async () => {
-    fakeApi({ ...signedOut, "GET public/platform/": { name: "NTSHOTEL", contact_email: "", contact_phone: "", whatsapp: "", pricing: "" }, "GET auth/google/config/": { client_id: "" } });
+    fakeApi({ ...signedOut, "GET public/platform/": { name: "NTS Hospitality Hub", contact_email: "", contact_phone: "", whatsapp: "", pricing: "" }, "GET auth/google/config/": { client_id: "" } });
     at("/");
     expect(await screen.findByText("Contact details have not been published yet.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /sign in|log in/i })).toBeNull();
@@ -474,8 +474,8 @@ describe("profile, guest space and appearance", () => {
   it.each([
     ["/login?hotel=demo", "Visit the Demo Hotel website", "/hotels/demo"],
     ["/reset-password?token=t&hotel=demo", "Visit the Demo Hotel website", "/hotels/demo"],
-    ["/login", "Visit the NTSHOTEL website", "/"],
-    ["/login?hotel=platform", "Visit the NTSHOTEL website", "/"],
+    ["/login", "Visit the NTS Hospitality Hub website", "/"],
+    ["/login?hotel=platform", "Visit the NTS Hospitality Hub website", "/"],
   ])("links the form at %s to the right website", async (path, name, href) => {
     fakeApi({ "GET public/hotels/demo/": { name: "Demo Hotel" }, "GET auth/google/config/": { client_id: "" } });
     render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>);

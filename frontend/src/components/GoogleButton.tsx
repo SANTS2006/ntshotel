@@ -49,15 +49,16 @@ export function GoogleButton({ tenant, onDone }: { tenant: string; onDone: () =>
       .then(() => {
         const id = (window as any).google.accounts.id;
         id.initialize({ client_id: clientId, callback: (r: { credential: string }) => signIn(r.credential) });
-        if (target.current) id.renderButton(target.current, { theme: "outline", size: "large", width: 300 });
+        if (target.current) id.renderButton(target.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with", logo_alignment: "left", width: 300 });
       })
       .catch((e) => setError(e.message));
   }, [clientId, tenant]);
 
   if (!clientId) return null;
   return (
-    <div className="mt-4 space-y-2 border-t border-slate-200 pt-4">
-      <div ref={target} />
+    <div className="mt-5 flex flex-col items-center gap-3 border-t border-line pt-5">
+      <p className="text-xs font-medium uppercase tracking-wider text-slate-400">or continue with</p>
+      <div ref={target} className="flex min-h-11 w-full justify-center overflow-hidden rounded-full [&>div]:rounded-full [&_iframe]:rounded-full" />
       {needsTerms && (
         <div className="text-sm">
           <p className="mb-2">New here. Creating an account means you accept the Terms and Conditions and Privacy Policy.</p>

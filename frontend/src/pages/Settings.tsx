@@ -38,7 +38,6 @@ const OPTIONS: Field[] = [
     help: "Tick none to keep paying online, in full or the deposit. All but pay at hotel need online payments." },
   { name: "non_refundable_discount_percent", type: "money", label: "Saving for a non-refundable booking (%)" },
   { name: "guest_changes_enabled", type: "checkbox", label: "Guests may change their own bookings" },
-  { name: "google_staff_login", type: "checkbox", label: "Staff may sign in with Google" },
   { name: "annual_leave_days", type: "number", label: "Annual leave per year (days)", help: "Working days. 0 means no limit." },
   { name: "sick_leave_days", type: "number", label: "Sick leave per year (days)", help: "0 means no limit." },
   { name: "leave_rest_days", label: "Weekly rest days", help: "Not counted as leave. Like sat,sun, or none." },
@@ -61,7 +60,7 @@ const GROUPS = [
   { id: "guests", tab: "booking", title: "Reminders and guest data", text: "Emails around a stay, and how long details are kept.",
     fields: pick("reminder_days_before", "check_in_reminder", "check_out_reminder", "guest_data_retention_months") },
   { id: "team", tab: "team", title: "Staff and leave", text: "Leave allowances and how staff sign in.",
-    fields: pick("annual_leave_days", "sick_leave_days", "leave_rest_days", "google_staff_login") },
+    fields: pick("annual_leave_days", "sick_leave_days", "leave_rest_days") },
   { id: "messages", tab: "team", title: "Text messages", text: "Paid channels, off until you switch them on.",
     fields: pick("notify_sms", "notify_whatsapp") },
 ];

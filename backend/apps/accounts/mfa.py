@@ -23,7 +23,7 @@ from .models import User
 
 STEP = 30
 RECOVERY_CODES = 8
-ISSUER = "NTSHOTEL"
+ISSUER = "NTS Hospitality Hub"
 
 
 class TooManyAttempts(Exception):

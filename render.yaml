@@ -1,4 +1,4 @@
-# NTSHOTEL on Render's free plan: one web service that serves the API, the WebSockets and the website.
+# NTS Hospitality Hub on Render's free plan: one web service that serves the API, the WebSockets and the website.
 # Guide: docs/RENDER.md. Values marked "sync: false" are typed into the Render dashboard, never into this file.
 services:
   - type: web
@@ -13,7 +13,7 @@ services:
       - {key: PYTHON_VERSION, value: "3.13.5"}
       - {key: NODE_VERSION, value: "24"}
       - {key: DEBUG, value: "False"}
-      - {key: PLATFORM_NAME, value: NTSHOTEL}
+      - {key: PLATFORM_NAME, value: NTS Hospitality Hub}
       - {key: FRONTEND_URL, value: "https://ntshotel.onrender.com"}
       - {key: BACKEND_URL, value: "https://ntshotel.onrender.com"}
       - {key: ALLOWED_HOSTS, value: ntshotel.onrender.com}
@@ -23,7 +23,7 @@ services:
       - {key: DIRECT_DATABASE_URL, sync: false}
       - {key: BREVO_API_KEY, sync: false}
       - {key: BREVO_SENDER_EMAIL, sync: false}
-      - {key: BREVO_SENDER_NAME, value: NTSHOTEL}
+      - {key: BREVO_SENDER_NAME, value: NTS Hospitality Hub}
       - {key: CLOUDINARY_CLOUD_NAME, sync: false}
       - {key: CLOUDINARY_API_KEY, sync: false}
       - {key: CLOUDINARY_API_SECRET, sync: false}

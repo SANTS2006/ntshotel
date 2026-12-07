@@ -7,7 +7,7 @@ import { useAuth } from "../lib/auth";
 import { Button, ErrorNote, Form, Modal, Notice, Spinner, buttonClass, useData } from "../components/ui";
 import { useHotelBrand, BrandLogo } from "../components/Brand";
 import { GoogleButton } from "../components/GoogleButton";
-import { Reveal, ScrollProgress, Tilt } from "../components/Motion";
+import { Reveal, Tilt } from "../components/Motion";
 import { setPage } from "../lib/seo";
 import { ProfileMenu } from "../components/ProfileMenu";
 import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
@@ -90,7 +90,6 @@ export function HotelShell() {
           </div>
         </div>
       </header>
-      <ScrollProgress />
       <main className="flex-1">
         <Outlet context={{ slug, hotel: h, guest } satisfies HotelContext} />
       </main>

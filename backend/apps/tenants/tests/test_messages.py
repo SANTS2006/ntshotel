@@ -102,7 +102,7 @@ def test_emails_wear_the_hotel_or_platform_look(two_hotels, sent, settings):
     palm.primary_color, palm.address, palm.contact_phone = "#112233", "1 Beach Road", "+232 76 000000"
     palm.save()
     send_email("g@x.test", "Palm: your booking", "<h2>Palm</h2><p>Hi</p>", tenant=palm)
-    send_email("g@x.test", "NTSHOTEL: welcome", "<p>Hi</p>")
+    send_email("g@x.test", "NTS Hospitality Hub: welcome", "<p>Hi</p>")
     hotel_mail, platform_mail = sent[0][2], sent[1][2]
     assert "#112233" in hotel_mail and "1 Beach Road" in hotel_mail and "+232 76 000000" in hotel_mail
     assert hotel_mail.count("Palm</h2>") == 0 and "/hotels/palm" in hotel_mail

@@ -215,6 +215,10 @@ export function Layout() {
   const hotel = useHotelBrand(platform ? null : me?.tenant);
   const hotelName = hotel?.name || label(me?.tenant ?? "");
   const narrow = rail && !open;
+  // the browser tab names the space you are working in
+  useEffect(() => {
+    document.title = `${here?.label ?? "Dashboard"} · ${platform ? "NTS Hospitality Hub" : hotelName}`;
+  }, [here?.label, hotelName, platform]);
 
   return (
     <div className="flex min-h-screen">
@@ -225,7 +229,7 @@ export function Layout() {
         <div className={`flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4 ${narrow ? "lg:justify-center lg:px-2" : ""}`}>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg logo-chip p-1"><BrandLogo className="size-7" /></span>
           <span className={`min-w-0 ${narrow ? "lg:sr-only" : ""}`}>
-            <span className="block truncate text-sm font-semibold tracking-wide text-white">{platform ? "NTSHOTEL" : hotelName}</span>
+            <span className="block truncate text-sm font-semibold tracking-wide text-white">{platform ? "NTS Hospitality Hub" : hotelName}</span>
             <span className="block text-[0.65rem] uppercase tracking-[0.18em] text-gold">{platform ? "Platform" : customer ? "Guest area" : (me?.role_name ?? "Staff")}</span>
           </span>
           <button type="button" className="ml-auto rounded-lg p-1.5 hover:bg-white/10 lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X className="size-5" /></button>

@@ -1,5 +1,5 @@
 /** Whose name, logo and colours the screen wears. Inside a hotel that is the hotel's own and never the platform's;
- *  only the platform's own screens show the NTSHOTEL mark. */
+ *  only the platform's own screens show the NTS Hospitality Hub mark. */
 import { useEffect, useSyncExternalStore } from "react";
 import type { Row } from "../lib/api";
 import { useData } from "./ui";
@@ -32,18 +32,26 @@ function paint(b: Brand | null) {
 }
 
 /** What installing the app, or pinning it to a home screen, shows: the hotel's name, icon and colour. */
-const defaults = new Map<string, string>();
+const defaults = new WeakMap<Element, Record<string, string>>();
 function installDetails(b: Brand | null) {
   const set = (el: Element | null, attr: string, value: string | undefined) => {
     if (!el) return;
-    const key = `${attr}:${(el as HTMLElement).outerHTML.slice(0, 60)}`;
-    if (!defaults.has(key)) defaults.set(key, el.getAttribute(attr) ?? "");
-    el.setAttribute(attr, value ?? defaults.get(key)!);
+    const saved = defaults.get(el) ?? {};
+    if (!(attr in saved)) saved[attr] = el.getAttribute(attr) ?? "";
+    defaults.set(el, saved);
+    el.setAttribute(attr, value ?? saved[attr]);
   };
   const hotel = b?.slug ? `/api/v1/public/hotels/${b.slug}` : "";
   set(document.querySelector('link[rel="manifest"]'), "href", hotel ? `${hotel}/manifest/` : undefined);
   set(document.querySelector('link[rel="apple-touch-icon"]'), "href", hotel ? `${hotel}/icon.png?size=180` : undefined);
+  // the browser tab and taskbar show the hotel's own icon while you are in its space
+  document.querySelectorAll('link[rel="icon"]').forEach((l) => {
+    set(l, "href", hotel ? `${hotel}/icon.png?size=64` : undefined);
+    set(l, "type", hotel ? "image/png" : undefined);
+    set(l, "sizes", hotel ? "64x64" : undefined);
+  });
   set(document.querySelector('meta[name="apple-mobile-web-app-title"]'), "content", b?.slug ? b.name : undefined);
+  set(document.querySelector('meta[name="application-name"]'), "content", b?.slug ? b.name : undefined);
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => set(m, "content", b?.slug && HEX.test(b.color ?? "") ? b.color : undefined));
 }
 
@@ -77,7 +85,7 @@ export const initialsOf = (name: string) => {
   return (words.slice(0, 2).map((w) => w[0]).join("") || name.slice(0, 1) || "H").toUpperCase();
 };
 
-/** The hotel's logo, or its first letters on its colour; the NTSHOTEL mark only outside any hotel. */
+/** The hotel's logo, or its first letters on its colour; the NTS Hospitality Hub mark only outside any hotel. */
 export function BrandLogo({ className = "size-8" }: { className?: string }) {
   const brand = useBrand();
   if (!brand) return <img src="/logo-96.png" alt="" width={96} height={96} className={`${className} object-contain`} />;

@@ -48,8 +48,23 @@ def test_hotel_manifest_and_icon_carry_only_that_hotel():
     m = c.get("/api/v1/public/hotels/sunrise/manifest/")
     assert m.status_code == 200
     data = m.json()
-    assert data["name"] == "Sunrise Palace" and "NTSHOTEL" not in str(data)
+    assert data["name"] == "Sunrise Palace" and "NTS Hospitality Hub" not in str(data)
     icon = c.get("/api/v1/public/hotels/sunrise/icon.png?size=192")
     assert icon.status_code == 200 and icon["Content-Type"] == "image/png"
     assert Image.open(io.BytesIO(icon.content)).size == (192, 192)
     assert c.get("/api/v1/public/hotels/missing/manifest/").status_code == 404
+
+
+def test_system_health_is_for_the_platform_admin_only(admin_client, settings):
+    settings.MONIME_ACCESS_TOKEN = "tok-never-shown-123"
+    r = admin_client.get("/api/v1/platform/health/")
+    assert r.status_code == 200, r.data
+    names = {c["name"] for c in r.data["checks"]}
+    assert {"Database", "Cache", "Database migrations", "Email (Brevo)"} <= names
+    assert r.data["checks"][0]["status"] == "ok" and "hotels_active" in r.data["figures"]
+    assert "tok-never-shown-123" not in str(r.data)
+    _, owner = make_hotel("Palm", "palm", "o@palm.test")
+    c = APIClient()
+    c.force_authenticate(owner)
+    assert c.get("/api/v1/platform/health/").status_code == 403
+    assert APIClient().get("/api/v1/platform/health/").status_code in (401, 403)

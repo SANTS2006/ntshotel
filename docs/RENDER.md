@@ -1,4 +1,4 @@
-# Hosting NTSHOTEL on Render (free plan, no Docker)
+# Hosting NTS Hospitality Hub on Render (free plan, no Docker)
 
 Address: **https://ntshotel.onrender.com**. **Not yet deployed**: the setup was tested on a local production-like copy
 only.

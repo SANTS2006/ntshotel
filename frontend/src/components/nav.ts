@@ -1,6 +1,6 @@
 /** What the sidebar, breadcrumbs and "go to" search list. Visibility is a convenience: the server decides access. */
 import {
-  Armchair, Banknote, BedDouble, BedSingle, BookOpen, Briefcase, Brush, Building, Building2, CalendarCheck, CalendarDays,
+  Activity, Armchair, Banknote, BedDouble, BedSingle, BookOpen, Briefcase, Brush, Building, Building2, CalendarCheck, CalendarDays,
   CalendarOff, CalendarRange, ClipboardList, Clock, ConciergeBell, CreditCard, DatabaseBackup, FileBarChart, FileText,
   Globe, HandCoins, Heart, KeyRound, Landmark, LayoutDashboard, LifeBuoy, Mail, MessageSquare, Package, PartyPopper, Percent,
   QrCode, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingCart, Sparkles, Star, Tag, Ticket, Truck, UserCog,
@@ -63,6 +63,7 @@ export function navigation(me: Me | null, can: (...codes: string[]) => boolean):
     { group: "Hotel", to: "/app/website", label: "Website", icon: Globe, show: wide && can("website.manage", "settings.manage") },
     { group: "Hotel", to: "/app/privacy", label: "Guest privacy", icon: ShieldCheck, show: wide && can("settings.manage") },
     { group: "Hotel", to: "/app/settings", label: "Settings", icon: Settings, show: wide && can("settings.manage") },
+    { group: "Platform", to: "/app/health", label: "System health", icon: Activity, show: platform },
     { group: "Platform", to: "/app/platform-pages", label: "Privacy and terms", icon: ShieldCheck, show: platform },
     { group: platform ? "Platform" : "Hotel", to: "/app/audit", label: "Audit log", icon: ScrollText, show: platform || can("audit.view") },
   ];
