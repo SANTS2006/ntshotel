@@ -11,6 +11,7 @@ const PROFILE: Field[] = [
   { name: "logo", type: "file", help: "JPEG, PNG or WebP, up to 5 MB. Leave empty to keep the current logo." },
   { name: "primary_color", type: "color", default: "#0f4c81", help: "Buttons, headings and backgrounds across your website and system." },
   { name: "secondary_color", type: "color", default: "#f2a900", help: "Accents and highlights." },
+  { name: "currency", type: "select", options: "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR".split(" "), default: "SLE", help: "The currency of every price and payment. It cannot change once payments exist." },
   { name: "address" },
   { name: "city" },
   { name: "contact_email", type: "email" },

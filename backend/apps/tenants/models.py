@@ -5,6 +5,16 @@ from apps.core.models import BaseModel, TenantOwnedModel
 from apps.core.validators import validate_image_upload
 
 hex_color = RegexValidator(r"^#[0-9a-fA-F]{6}$", "Use a hex color like #1a2b3c.")
+# the currencies a company may choose; SLE is the default everywhere
+CURRENCIES = ["SLE", "USD", "EUR", "GBP", "NGN", "GHS", "GMD", "LRD", "GNF", "XOF", "KES", "UGX", "TZS", "ZAR"]
+
+
+def validate_currency(value):
+    from django.core.exceptions import ValidationError
+    if value not in CURRENCIES:
+        raise ValidationError(f"Choose one of: {', '.join(CURRENCIES)}.")
+
+
 RESERVED_SLUGS = {"admin", "api", "platform", "www", "static", "media", "login", "hotels", "app"}
 
 
@@ -33,7 +43,7 @@ class Tenant(BaseModel):
     country = models.CharField(max_length=100)
     city = models.CharField(max_length=100)
     address = models.CharField(max_length=300)
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="SLE", validators=[validate_currency])
     timezone = models.CharField(max_length=64, default="UTC")
     contact_email = models.EmailField(blank=True)
     contact_phone = models.CharField(max_length=30, blank=True)

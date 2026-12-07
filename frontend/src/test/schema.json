@@ -21102,6 +21102,10 @@
                         "pattern": "^#[0-9a-fA-F]{6}$",
                         "maxLength": 7
                     },
+                    "currency": {
+                        "type": "string",
+                        "maxLength": 3
+                    },
                     "address": {
                         "type": "string",
                         "maxLength": 300
@@ -24875,6 +24879,10 @@
                         "type": "string",
                         "pattern": "^#[0-9a-fA-F]{6}$",
                         "maxLength": 7
+                    },
+                    "currency": {
+                        "type": "string",
+                        "maxLength": 3
                     },
                     "address": {
                         "type": "string",

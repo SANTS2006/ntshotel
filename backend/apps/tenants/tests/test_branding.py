@@ -68,3 +68,14 @@ def test_system_health_is_for_the_platform_admin_only(admin_client, settings):
     c.force_authenticate(owner)
     assert c.get("/api/v1/platform/health/").status_code == 403
     assert APIClient().get("/api/v1/platform/health/").status_code in (401, 403)
+
+
+def test_currency_defaults_to_sle_and_a_company_may_choose_its_own():
+    from apps.tenants.models import Tenant as T
+    assert T._meta.get_field("currency").default == "SLE"
+    t, owner = make_hotel("Palm", "palm", "o@palm.test")
+    c = APIClient()
+    c.force_authenticate(owner)
+    ok = c.patch("/api/v1/hotel/settings/", {"currency": "USD"}, format="json")
+    assert ok.status_code == 200 and ok.data["currency"] == "USD", ok.data
+    assert c.patch("/api/v1/hotel/settings/", {"currency": "XYZ"}, format="json").status_code == 400

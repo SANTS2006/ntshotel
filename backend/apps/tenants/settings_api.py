@@ -16,7 +16,7 @@ from apps.reservations import payment_options
 from .models import Tenant
 
 PERCENT = {"max_digits": 5, "decimal_places": 2, "min_value": Decimal("0"), "max_value": Decimal("100")}
-PROFILE = ["name", "description", "logo", "primary_color", "secondary_color", "address", "city", "contact_email",
+PROFILE = ["name", "description", "logo", "primary_color", "secondary_color", "currency", "address", "city", "contact_email",
            "contact_phone", "whatsapp_number"]
 OPTIONS = {"tax_rate_percent": "0", "income_tax_rate_percent": "0", "deposit_percent": "100", "late_checkout_fee": "0",
            "check_out_time": "11:00", "early_checkin": False, "housekeeping_inspection_required": True,
@@ -81,6 +81,14 @@ class HotelSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tenant
         fields = PROFILE + list(OPTIONS)
+
+    def validate_currency(self, value):
+        from apps.payments.models import Payment
+        tenant = self.instance
+        if tenant and value != tenant.currency and Payment.objects.filter(tenant=tenant).exists():
+            raise serializers.ValidationError("The currency cannot change once payments have been recorded, "
+                                              "because every record keeps the currency it was made in.")
+        return value
 
     def validate_leave_rest_days(self, value):
         try:
