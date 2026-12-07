@@ -32,13 +32,13 @@ function Shell({ title, where, hotel, children, flip, swap }: { title: string; w
     ? [[info?.address, info?.city].filter(Boolean).join(", "), info?.contact_phone, info?.contact_email]
     : [platform?.contact_email, platform?.contact_phone];
   const action: Swap = swap ?? { text: "Remembered it?", label: "Back to sign in", to: signIn(hotel ?? "") };
-  const button = "mt-8 inline-flex min-h-11 items-center justify-center rounded-lg border border-white/70 px-8 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-white hover:text-ink";
+  const button = "mt-8 inline-flex min-h-11 max-w-full items-center justify-center rounded-lg border border-white/70 px-6 sm:px-8 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-white hover:text-ink";
   const slide = { type: "spring", stiffness: 260, damping: 30 } as const;
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-[5%] py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-x-hidden bg-canvas px-3 py-14 sm:px-[5%] sm:py-10">
       <ThemeToggle className="absolute right-4 top-4" />
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-surface shadow-float md:min-h-[34rem] md:grid-cols-2">
-        <motion.div layout transition={slide} className={`order-2 flex flex-col justify-center px-7 py-10 sm:px-12 ${flip ? "md:order-2" : "md:order-1"}`}>
+      <div className="grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] overflow-hidden rounded-3xl bg-surface shadow-float md:min-h-[34rem] md:grid-cols-2">
+        <motion.div layout transition={slide} className={`order-2 flex min-w-0 flex-col justify-center px-5 py-8 sm:px-12 sm:py-10 ${flip ? "md:order-2" : "md:order-1"}`}>
           <div className="mx-auto w-full max-w-sm">
             <Link to={website} className="mb-6 flex items-center gap-3 md:hidden"><BrandLogo className="size-10" /><span className="font-semibold">{name}</span></Link>
             <h1 className="display text-3xl">{title}</h1>
@@ -52,20 +52,20 @@ function Shell({ title, where, hotel, children, flip, swap }: { title: string; w
             )}
             <Link to={website} className="group mt-6 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-brand/30 bg-brand/5 px-5 text-sm font-semibold text-brand transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-white hover:shadow-lg">
               <Globe className="size-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Visit the {name ? `${name} ` : ""}website</span>
+              <span className="min-w-0 text-center leading-snug">Visit the {name ? `${name} ` : ""}website</span>
               <ArrowUpRight className="size-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </Link>
           </div>
         </motion.div>
-        <motion.aside layout transition={slide} className={`relative order-1 flex flex-col items-center justify-center overflow-hidden bg-linear-to-br from-brand via-brand to-navy px-8 py-10 text-center text-white md:py-14 ${flip ? "md:order-1" : "md:order-2"}`}>
+        <motion.aside layout transition={slide} className={`relative order-1 flex min-w-0 flex-col items-center justify-center overflow-hidden bg-linear-to-br from-brand via-brand to-navy px-5 py-7 text-center text-white sm:px-8 md:py-14 ${flip ? "md:order-1" : "md:order-2"}`}>
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 size-80 rounded-full border border-white/20" />
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 size-56 rounded-full border border-white/15" />
           <Link to={website} className="relative flex size-16 items-center justify-center rounded-2xl logo-chip p-1.5 max-md:hidden"><BrandLogo className="size-full" /></Link>
-          <h2 className="display relative mt-5 text-3xl">{own ? `Welcome to ${name ?? "our hotel"}` : `Welcome to ${name}`}</h2>
+          <h2 className="display relative mt-5 text-2xl max-md:mt-0 sm:text-3xl">{own ? `Welcome to ${name ?? "our hotel"}` : `Welcome to ${name}`}</h2>
           <p className="relative mt-3 max-w-xs text-sm leading-relaxed text-white/85 max-md:hidden">
             {own ? (info?.description || "Book stays, manage your reservations and work with our team.") : "Reservations, front desk, payments, housekeeping and staff in one place."}
           </p>
-          <p className="relative mt-6 text-sm font-medium">{action.text}</p>
+          <p className="relative mt-4 text-sm font-medium md:mt-6">{action.text}</p>
           {action.to.startsWith("/#")
             ? <a href={action.to} className={`relative ${button} !mt-3`}>{action.label}</a>
             : <Link to={action.to} className={`relative ${button} !mt-3`}>{action.label}</Link>}
