@@ -15,6 +15,24 @@ import { setPage } from "../lib/seo";
 const Hero3D = lazy(() => import("../components/Hero3D"));
 const canDraw3D = () => typeof window !== "undefined" && "WebGLRenderingContext" in window;
 
+const PILLARS = [
+  [ShieldCheck, "Private by design", "Every property's records are kept apart from every other's."],
+  [Globe, "A website for each property", "Guests see your rooms, photos and policies and book direct."],
+  [CreditCard, "Payments you can trust", "A booking is confirmed only when the payment provider confirms it."],
+  [Users, "Works on any device", "Phone, tablet or computer, and it installs like an app."],
+] as const;
+const STEPS = [
+  ["1", "We set you up", "Send us your property's details. We create your hotel and your first administrator."],
+  ["2", "Make it yours", "Add your logo and colours, rooms, rates and photos. Your website and system wear your brand."],
+  ["3", "Take bookings", "Guests book on your website while your team runs the front desk, housekeeping and payments."],
+] as const;
+const FOR = [
+  [BedDouble, "Hotels", "Room types, rates, front desk, restaurant and reports."],
+  [Users, "Guest houses", "Simple bookings and a website without the heavy software."],
+  [CalendarCheck, "Hostels", "Book by the bed, manage shared rooms and groups."],
+  [Utensils, "Resorts and lodges", "Packages, events, venues and a busy restaurant."],
+] as const;
+
 const FAQ = [
   ["Who is it for?", "Hotels, guest houses and hostels that want bookings, the front desk, payments, housekeeping and staff in one place."],
   ["Does each property get its own website?", "Yes. Every property has its own booking website with rooms, photos, policies, a contact form and direct booking."],
@@ -46,7 +64,7 @@ const SERVICES = [
   ["Backups", "Nightly encrypted backups of your records."],
 ];
 
-const LINKS = ["features", "benefits", "services", "faq", "pricing", "contact"];
+const LINKS = ["features", "how", "services", "faq", "pricing", "contact"];
 
 /** Five clicks on the empty part of the bar open the sign-in page. A convenience only: sign-in is what protects it. */
 function HiddenDoor() {
@@ -108,7 +126,7 @@ export function Platform() {
   );
   const section = (id: string, eyebrow: string, title: string, children: React.ReactNode, tone = "") => (
     <section id={id} className={`scroll-mt-16 ${tone}`}>
-      <div className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
+      <div className="mx-auto w-[90%] max-w-none py-16 lg:py-24">
         <Reveal>
           <p className="eyebrow !text-brand">{eyebrow}</p>
           <h2 className="display mb-10 mt-2 text-3xl md:text-4xl">{title}</h2>
@@ -122,11 +140,11 @@ export function Platform() {
     <div className="bg-surface">
       <ScrollProgress />
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
+        <div className="mx-auto flex h-16 w-[90%] max-w-none items-center gap-6">
           <a href="#top" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.16em]"><BrandLogo />{name}</a>
           <HiddenDoor />
           <nav aria-label="Main" className="flex items-center gap-6 text-sm">
-            {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 transition hover:text-ink max-sm:hidden">{l}</a>)}
+            {LINKS.map((l) => <a key={l} href={`#${l}`} className="capitalize text-slate-600 transition hover:text-ink max-sm:hidden">{l === "how" ? "how it works" : l}</a>)}
             <a href="#contact" className="link sm:hidden">Contact</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -139,7 +157,7 @@ export function Platform() {
       <main id="top">
         <div className="relative overflow-hidden bg-navy text-white">
           <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-[36rem] rounded-full border border-gold/20" />
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-28">
+          <div className="mx-auto grid w-[90%] max-w-none items-center gap-12 py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-28">
             <div className="relative">
               <p className="eyebrow !text-gold">Hotel and hostel management</p>
               <h1 className="display mt-4 text-4xl leading-[1.08] md:text-6xl">Run your hotel or hostel from one system</h1>
@@ -170,8 +188,36 @@ export function Platform() {
             ))}
           </ul>
         ))}
+        <section className="border-b border-line bg-surface">
+          <div className="mx-auto grid w-[90%] max-w-none gap-px sm:grid-cols-2 lg:grid-cols-4">
+            {PILLARS.map(([Icon, title, text], i) => (
+              <Reveal key={title} delay={i * 0.06} className="flex gap-4 p-6">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon className="size-5" aria-hidden="true" /></span>
+                <span><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p></span>
+              </Reveal>
+            ))}
+          </div>
+        </section>
         {section("benefits", "Benefits", "Why use it", list(BENEFITS), "bg-ivory")}
         {section("services", "Services", "What we do for you", list(SERVICES))}
+        {section("how", "How it works", "From first message to first booking", (
+          <ol className="grid gap-6 md:grid-cols-3">
+            {STEPS.map(([n, title, text], i) => (
+              <Reveal as="li" key={n} delay={i * 0.08} className="relative rounded-2xl border border-line bg-surface p-7">
+                <span className="display flex size-11 items-center justify-center rounded-full bg-brand text-lg text-white">{n}</span>
+                <h3 className="mt-5 text-lg font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+              </Reveal>
+            ))}
+          </ol>
+        ))}
+        {section("for", "Who it is for", "Built for the way you run your property", (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {FOR.map(([Icon, title, text]) => (
+              <Tilt key={title}><div className="card h-full !p-6"><Icon className="size-7 text-gold" aria-hidden="true" /><h3 className="mt-4 font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p></div></Tilt>
+            ))}
+          </div>
+        ), "bg-ivory")}
         {section("faq", "Questions", "Good to know", (
           <div className="grid gap-4 md:grid-cols-2">
             {FAQ.map(([q, a], i) => (
@@ -183,7 +229,7 @@ export function Platform() {
               </Reveal>
             ))}
           </div>
-        ), "bg-ivory")}
+        ), "")}
         {section("pricing", "Pricing", "A price for your property", (
           <Reveal><p className="max-w-2xl whitespace-pre-line rounded-2xl border border-gold/40 bg-ivory p-8 text-lg leading-relaxed text-slate-700 shadow-float">{data?.pricing || "Ask us for a quotation for your property."}</p></Reveal>
         ))}
@@ -204,7 +250,7 @@ export function Platform() {
         ), "bg-canvas")}
       </main>
       <footer className="bg-navy px-5 py-10 text-center text-sm text-slate-400">
-        {name} · <a className="underline hover:text-white" href="/privacy">Privacy policy</a> · <a className="underline hover:text-white" href="/terms">Terms of service</a> · <FeedbackButton base="public/platform" who={name} />
+        {name} · <a className="rounded px-1 transition-colors hover:bg-white/10 hover:text-white" href="/privacy">Privacy policy</a> · <a className="rounded px-1 transition-colors hover:bg-white/10 hover:text-white" href="/terms">Terms of service</a> · <FeedbackButton base="public/platform" who={name} />
       </footer>
       <WhatsAppButton number={data?.whatsapp} />
     </div>

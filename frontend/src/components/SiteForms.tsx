@@ -29,7 +29,7 @@ const RATINGS = [5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} out
 const TOPICS = ["service", "rooms", "website", "staff", "other"];
 
 /** A link-style button that opens the feedback form. */
-export function FeedbackButton({ base, who, className = "underline hover:text-white" }: { base: string; who: string; className?: string }) {
+export function FeedbackButton({ base, who, className = "rounded px-1 transition-colors hover:bg-white/10 hover:text-white" }: { base: string; who: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState("");
   const close = () => (setOpen(false), setSent(""));

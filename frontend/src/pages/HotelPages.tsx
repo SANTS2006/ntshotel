@@ -43,42 +43,11 @@ export function usePageInfo(hotel: Row, title: string, description?: string, ima
   }, [hotel, title, description, image]);
 }
 
-/** Register, then enter the emailed code. */
-function Register({ slug, onDone }: { slug: string; onDone: () => void }) {
-  const [email, setEmail] = useState("");
-  if (email)
-    return (
-      <>
-        <p className="mb-3 text-sm text-slate-600">If {email} can be registered, a code is on its way. Enter it below.</p>
-        <Form submit="Verify email" fields={[{ name: "code", required: true }]}
-          onSubmit={(v) => post("auth/verify-email/", { tenant: slug, email, code: v.code }, false).then(onDone)} />
-        <Button variant="secondary" className="mt-2" onClick={() => post("auth/resend-code/", { tenant: slug, email }, false)}>Send a new code</Button>
-      </>
-    );
-  return (
-    <>
-      <p className="mb-3 text-sm text-slate-600">
-        Read the <Link className="link" target="_blank" to={`/hotels/${slug}/policies/terms`}>Terms and Conditions</Link> and{" "}
-        <Link className="link" target="_blank" to={`/hotels/${slug}/policies/privacy`}>Privacy Policy</Link>.
-      </p>
-      <Form submit="Create account" fields={[
-        { name: "full_name", required: true },
-        { name: "email", type: "email", required: true },
-        { name: "phone" },
-        { name: "password", type: "password", required: true },
-        { name: "accept_terms", type: "checkbox", label: "I accept the Terms and Conditions and Privacy Policy" },
-      ]} onSubmit={(v) => post(`public/hotels/${slug}/register/`, { accept_terms: false, ...v }, false).then(() => setEmail(v.email))} />
-      <GoogleButton tenant={slug} onDone={onDone} />
-    </>
-  );
-}
-
 export function HotelShell() {
   const { slug = "" } = useParams();
   const { me } = useAuth();
   const hotel = useData<Row>(`public/hotels/${slug}/`);
   useHotelBrand(slug);
-  const [registering, setRegistering] = useState(false);
   const [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setMenu(false), [pathname]);
@@ -94,7 +63,7 @@ export function HotelShell() {
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
       <header className="sticky top-0 z-30 border-b border-sand bg-ivory/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-5">
+        <div className="mx-auto flex w-[90%] max-w-none flex-wrap items-center gap-x-8">
           <Link to={base} className="flex min-h-18 min-w-0 flex-1 items-center gap-3 lg:flex-none">
             <BrandLogo className="size-9" />
             <span className="truncate text-sm font-medium uppercase tracking-[0.28em]">{h.name}</span>
@@ -115,7 +84,7 @@ export function HotelShell() {
             ) : (
               <>
                 <Link className="link" to={`/login?hotel=${slug}`}>Sign in</Link>
-                <Button size="sm" className="uppercase tracking-[0.12em]" onClick={() => setRegistering(true)}>Register</Button>
+                <Link className={`${buttonClass("primary", "sm")} uppercase tracking-[0.12em]`} to={`/register?hotel=${slug}`}>Register</Link>
               </>
             )}
           </div>
@@ -126,26 +95,23 @@ export function HotelShell() {
         <Outlet context={{ slug, hotel: h, guest } satisfies HotelContext} />
       </main>
       <footer className="mt-16 bg-navy px-5 py-10 text-sm text-slate-400">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto w-[90%] max-w-none">
           <p className="text-sm font-medium uppercase tracking-[0.28em] text-white">{h.name}</p>
           <p className="mt-2">{[h.address, h.city, h.country].filter(Boolean).join(", ")}</p>
           <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5">
-            {Object.entries(POLICIES).map(([path, p]) => <Link key={path} className="hover:text-white hover:underline" to={`${base}/policies/${path}`}>{p.title}</Link>)}
+            {Object.entries(POLICIES).map(([path, p]) => <Link key={path} className="rounded px-1 -mx-1 transition-colors hover:bg-white/10 hover:text-white" to={`${base}/policies/${path}`}>{p.title}</Link>)}
             <FeedbackButton base={`public/hotels/${slug}`} who={h.name} />
           </div>
         </div>
       </footer>
       <WhatsAppButton number={h.whatsapp_number} />
-      <Modal title="Create your account" open={registering} onClose={() => setRegistering(false)}>
-        <Register slug={slug} onDone={() => (window.location.href = `/login?hotel=${slug}`)} />
-      </Modal>
     </div>
   );
 }
 
 export function Section({ title, eyebrow, children }: { title: string; eyebrow?: string; children: ReactNode }) {
   return (
-    <section className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
+    <section className="mx-auto w-[90%] max-w-none py-10 lg:py-14">
       <Reveal>
         {eyebrow && <p className="eyebrow !text-brand">{eyebrow}</p>}
         <h2 className="display mb-6 mt-1 text-3xl md:text-4xl">{title}</h2>
@@ -513,7 +479,7 @@ export function RoomDetail() {
         </div>
         <div className="mt-3 space-y-2">
           <ErrorNote message={result.error} />
-          {message && <Notice>{message} <Link className="underline" to={`/hotels/${slug}/my-bookings`}>View my bookings</Link></Notice>}
+          {message && <Notice>{message} <Link className="link" to={`/hotels/${slug}/my-bookings`}>View my bookings</Link></Notice>}
           {result.data && !options.length && <p className="text-sm text-slate-500">This room is not free for those dates and guests.</p>}
           {options.map((o) => (
             <div key={o.key} className="card flex flex-wrap items-center justify-between gap-3">
@@ -524,7 +490,7 @@ export function RoomDetail() {
         </div>
         {website.data && (
           <p className="mt-3 max-w-2xl text-sm text-slate-500">
-            {cancellationText(website.data)} <Link className="underline" to={`/hotels/${slug}/policies/cancellation`}>Cancellation policy</Link>
+            {cancellationText(website.data)} <Link className="link" to={`/hotels/${slug}/policies/cancellation`}>Cancellation policy</Link>
           </p>
         )}
       </Section>

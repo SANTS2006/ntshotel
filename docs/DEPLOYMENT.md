@@ -219,3 +219,14 @@ The app replaces that copy when it starts.
 
 Backups made before a guest's details were removed still contain them. After restoring one, remove those guests
 again (the audit log of the running system lists `guest.anonymised`; keep a copy of it before a full restore).
+
+### Getting a hotel's Monime financial account ID
+
+Each hotel needs its own financial account inside your Monime Space (one currency per account). Monime's API gives you the ID:
+
+```powershell
+# list the accounts that already exist; each has an "id"
+curl https://api.monime.io/v1/financial-accounts -H "Authorization: Bearer $env:MONIME_ACCESS_TOKEN" -H "Monime-Space-Id: $env:MONIME_SPACE_ID"
+```
+
+To create one for a new hotel, `POST /v1/financial-accounts` with the same two headers plus an `Idempotency-Key` header (see Monime's "Create Financial Account" API page, docs.monime.io). Copy the returned `id` into Hotels, Payment account in the platform admin. Use the token for the same mode (Test or Live) as the rest of the system.

@@ -77,6 +77,7 @@ export function App() {
       <Route path="/privacy" element={<PlatformLegal key="privacy" page="privacy" />} />
       <Route path="/terms" element={<PlatformLegal key="terms" page="terms" />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Login />} />
       <Route path="/activate" element={<Activate />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />

@@ -82,7 +82,8 @@
 
   .card { @apply rounded-2xl border border-line bg-surface p-5 shadow-card; }
   .panel { @apply rounded-2xl border border-line bg-surface shadow-card; }
-  .link { @apply font-medium text-brand underline-offset-4 hover:underline; }
+  .link { @apply -mx-1 rounded px-1 font-medium text-brand no-underline transition-colors duration-200 hover:bg-brand/10 hover:text-ink; }
+  a { text-decoration: none; }
   .eyebrow { @apply text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-slate-500; }
   .section-title { @apply text-base font-bold tracking-tight text-ink; }
   .display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }

@@ -286,7 +286,7 @@ export function Layout() {
             <ProfileMenu />
           </div>
         </header>
-        <main id="content" className="mx-auto w-full max-w-[96rem] flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="content" className="mx-auto w-[90%] max-w-none flex-1 py-4 sm:py-6 lg:py-8">
           {/* keyed by role: every screen starts again with what the new role may see */}
           {barred
             ? <Empty title="This screen is not part of your current role." />

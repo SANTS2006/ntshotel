@@ -1,5 +1,5 @@
 /** Pages for guests: hotel website, registration, booking, own bookings, payment return and the QR portal. */
-import { ArrowRight, MapPin, Phone, Star } from "lucide-react";
+import { ArrowRight, CalendarCheck, CreditCard, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { post, rows, type Row } from "../lib/api";
@@ -70,23 +70,23 @@ export function HotelSite() {
         ) : (
           <div className="absolute inset-0 -z-10 opacity-50"><Suspense fallback={null}><Hero3D color={h.primary_color || "#0f766e"} /></Suspense></div>
         )}
-        <div className="mx-auto flex min-h-[26rem] max-w-6xl flex-col justify-center px-5 pb-24 pt-14 md:min-h-[34rem]">
+        <div className="mx-auto flex min-h-[26rem] w-[90%] max-w-none flex-col justify-center pb-24 pt-14 md:min-h-[34rem]">
           <h1 className="display max-w-2xl text-5xl leading-[1.05] md:text-7xl">{h.name}</h1>
           <span aria-hidden="true" className="mt-6 block h-px w-28 bg-current opacity-60" />
           {h.description && <p className="mt-5 max-w-lg text-base leading-relaxed opacity-90">{h.description}</p>}
           <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm opacity-80">
             {place && <span className="flex items-center gap-1.5"><MapPin className="size-4" aria-hidden="true" /> {place}</span>}
-            {h.contact_phone && <a className="flex items-center gap-1.5 hover:underline" href={`tel:${h.contact_phone}`}><Phone className="size-4" aria-hidden="true" /> {h.contact_phone}</a>}
-            {h.whatsapp_number && <a className="underline" href={`https://wa.me/${h.whatsapp_number.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+            {h.contact_phone && <a className="flex items-center gap-1.5 rounded px-1 transition-colors hover:bg-black/5" href={`tel:${h.contact_phone}`}><Phone className="size-4" aria-hidden="true" /> {h.contact_phone}</a>}
+            {h.whatsapp_number && <a className="link" href={`https://wa.me/${h.whatsapp_number.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp</a>}
           </p>
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto -mt-12 max-w-6xl px-5">
+      <div className="relative z-10 mx-auto -mt-12 w-[90%] max-w-none">
         <SearchBar rooms={rooms.data ?? []} onSearch={(v) => (setMessage(""), setSearch(v))} />
         <div className="mt-4 space-y-2" aria-live="polite">
           <ErrorNote message={result.error} />
-          {message && <Notice>{message} <Link className="underline" to={`/hotels/${slug}/my-bookings`}>View my bookings</Link></Notice>}
+          {message && <Notice>{message} <Link className="link" to={`/hotels/${slug}/my-bookings`}>View my bookings</Link></Notice>}
           {result.loading && <Spinner />}
           {result.data && !options.length && <p className="text-sm text-stone-600">Nothing is free for those dates.</p>}
           {options.map((o) => (
@@ -137,6 +137,33 @@ export function HotelSite() {
               </div></Tilt>
             ))}
           </div>
+        </Section>
+      )}
+
+      <Section eyebrow="Why us" title={`Book direct with ${h.name}`}>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            [CalendarCheck, "Instant booking", "See what is free and reserve in a few taps."],
+            [CreditCard, "Secure payment", "Pay online, or at the hotel where it is offered."],
+            [ShieldCheck, "Your details stay private", `Only ${h.name} sees what you share.`],
+            [Phone, "Talk to a person", h.contact_phone ? `Call ${h.contact_phone}.` : "Send us a message any time."],
+          ] as const).map(([Icon, title, text], i) => (
+            <Tilt key={title} delay={i * 0.06}><div className="h-full rounded-xl border border-sand bg-surface p-6">
+              <Icon className="size-6 text-brand" aria-hidden="true" />
+              <h3 className="display mt-4 text-lg">{title}</h3>
+              <p className="mt-1 text-sm text-stone-600">{text}</p>
+            </div></Tilt>
+          ))}
+        </div>
+      </Section>
+
+      {(h.address || h.city) && (
+        <Section eyebrow="Find us" title="Location">
+          <Reveal className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-sand bg-surface p-6">
+            <p className="flex items-center gap-3 text-stone-700"><MapPin className="size-5 text-brand" aria-hidden="true" />{[h.address, h.city, h.country].filter(Boolean).join(", ")}</p>
+            <a className={buttonClass("secondary")} target="_blank" rel="noreferrer"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([h.name, h.address, h.city, h.country].filter(Boolean).join(", "))}`}>Open in maps</a>
+          </Reveal>
         </Section>
       )}
 

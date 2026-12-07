@@ -145,7 +145,7 @@ export function Account() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+        <div className="mx-auto flex h-16 w-[90%] max-w-none items-center justify-between">
           <Link className="link inline-flex items-center gap-2 text-sm" to="/app"><ArrowLeft className="size-4" aria-hidden="true" />Back</Link>
           <div className="flex items-center gap-2">
             <BrandLogo className="size-9" />
@@ -154,7 +154,7 @@ export function Account() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="mx-auto w-[90%] max-w-none py-8">
         <div className="mb-8 flex items-center gap-4">
           <Avatar name={me.full_name || me.email} src={me.avatar} className="size-14 !text-base" />
           <div className="min-w-0">

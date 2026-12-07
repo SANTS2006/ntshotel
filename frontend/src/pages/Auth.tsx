@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { Globe } from "lucide-react";
+import { Globe, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { BrandLogo, useHotelBrand } from "../components/Brand";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { ApiError, post } from "../lib/api";
@@ -18,49 +18,90 @@ function useHotelName(slug: string) {
 }
 
 /** `hotel` is the web code of the hotel this form belongs to; empty or "platform" means NTSHOTEL itself. */
-function Shell({ title, where, hotel, children }: { title: string; where?: string; hotel?: string | null; children: ReactNode }) {
+type Swap = { text: string; label: string; to: string };
+
+/** The page every sign-in screen sits in: a form beside a panel in the hotel's own colours that says whose door this is.
+ *  Sign in and register share it, and the panel slides across when you move between them. */
+function Shell({ title, where, hotel, children, flip, swap }: { title: string; where?: string; hotel?: string | null; children: ReactNode; flip?: boolean; swap?: Swap }) {
   const own = hotel && hotel !== "platform" ? hotel : "";
   const info = useHotelBrand(own || null);
   const platform = useData<Row>(own ? null : "public/platform/").data;
-  const name = own ? info?.name : undefined;
+  const name = own ? info?.name : platform?.name ?? "NTSHOTEL";
   const website = websiteOf({ tenant: own || null });
   const lines = own
     ? [[info?.address, info?.city].filter(Boolean).join(", "), info?.contact_phone, info?.contact_email]
     : [platform?.contact_email, platform?.contact_phone];
+  const action: Swap = swap ?? { text: "Remembered it?", label: "Back to sign in", to: signIn(hotel ?? "") };
+  const button = "mt-8 inline-flex min-h-11 items-center justify-center rounded-lg border border-white/70 px-8 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-white hover:text-ink";
+  const slide = { type: "spring", stiffness: 260, damping: 30 } as const;
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative overflow-hidden bg-navy p-12 text-white max-lg:hidden lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 -right-40 size-[34rem] rounded-full border border-gold/25" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 size-[22rem] rounded-full border border-gold/20" />
-        <Link to={website} className="relative flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl logo-chip p-1"><BrandLogo className="size-9" /></span>
-          <span className="text-sm font-semibold uppercase tracking-[0.22em]">{own ? (name ?? "") : (platform?.name ?? "NTSHOTEL")}</span>
-        </Link>
-        <div className="relative">
-          <h2 className="display max-w-md text-4xl leading-tight">{own ? `Welcome to ${name ?? "our hotel"}` : "Run your hotel or hostel from one system"}</h2>
-          <p className="mt-6 max-w-sm text-sm leading-relaxed text-slate-300">
-            {own ? (info?.description || "Sign in to manage your stay, or to work with our team.") : "Reservations, front desk, payments, housekeeping and staff in one place."}
-          </p>
-        </div>
-        <ul className="relative space-y-1 text-xs text-slate-400">
-          {lines.filter(Boolean).map((l) => <li key={String(l)}>{l}</li>)}
-        </ul>
-      </aside>
-      <main className="relative flex items-center justify-center px-4 py-10">
-        <ThemeToggle className="absolute right-4 top-4" />
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
-          <BrandLogo className="mb-6 size-14 lg:hidden" />
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {where && <p className="mt-1 text-sm text-slate-500">to <span className="font-medium text-ink">{where}</span></p>}
-          <div className="mb-6" />
-          <div className="card !p-6 [&_button[type=submit]]:w-full">{children}</div>
-          <Link to={website} className={`${buttonClass("secondary")} mt-4 w-full !whitespace-normal py-2 text-center`}>
-            <Globe className="size-4 shrink-0" aria-hidden="true" />
-            {own ? `Visit the ${name ?? "hotel"} website` : `Visit the ${platform?.name ?? "NTSHOTEL"} website`}
-          </Link>
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-[5%] py-10">
+      <ThemeToggle className="absolute right-4 top-4" />
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-surface shadow-float md:min-h-[34rem] md:grid-cols-2">
+        <motion.div layout transition={slide} className={`order-2 flex flex-col justify-center px-7 py-10 sm:px-12 ${flip ? "md:order-2" : "md:order-1"}`}>
+          <div className="mx-auto w-full max-w-sm">
+            <Link to={website} className="mb-6 flex items-center gap-3 md:hidden"><BrandLogo className="size-10" /><span className="font-semibold">{name}</span></Link>
+            <h1 className="display text-3xl">{title}</h1>
+            {where && <p className="mt-1 text-sm text-slate-500">to <span className="font-medium text-ink">{where}</span></p>}
+            <div className="mt-6 [&_button[type=submit]]:w-full">{children}</div>
+            <p className="mt-6 flex items-center gap-2 text-xs text-slate-500">
+              <ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
+              {own ? `Your details are used only by ${name ?? "this hotel"} and are never shown to any other hotel.` : "Each hotel's records stay separate from every other hotel's."}
+            </p>
+            <Link to={website} className="link mt-4 inline-flex items-center gap-2 text-sm">
+              <Globe className="size-4 shrink-0" aria-hidden="true" />
+              Visit the {name ?? "hotel"} website
+            </Link>
+          </div>
         </motion.div>
-      </main>
+        <motion.aside layout transition={slide} className={`relative order-1 flex flex-col items-center justify-center overflow-hidden bg-linear-to-br from-brand via-brand to-navy px-8 py-10 text-center text-white md:py-14 ${flip ? "md:order-1" : "md:order-2"}`}>
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 size-80 rounded-full border border-white/20" />
+          <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 size-56 rounded-full border border-white/15" />
+          <Link to={website} className="relative flex size-16 items-center justify-center rounded-2xl logo-chip p-1.5 max-md:hidden"><BrandLogo className="size-full" /></Link>
+          <h2 className="display relative mt-5 text-3xl">{own ? `Welcome to ${name ?? "our hotel"}` : `Welcome to ${name}`}</h2>
+          <p className="relative mt-3 max-w-xs text-sm leading-relaxed text-white/85 max-md:hidden">
+            {own ? (info?.description || "Book stays, manage your reservations and work with our team.") : "Reservations, front desk, payments, housekeeping and staff in one place."}
+          </p>
+          <p className="relative mt-6 text-sm font-medium">{action.text}</p>
+          {action.to.startsWith("/#")
+            ? <a href={action.to} className={`relative ${button} !mt-3`}>{action.label}</a>
+            : <Link to={action.to} className={`relative ${button} !mt-3`}>{action.label}</Link>}
+          <ul className="relative mt-8 space-y-1 text-xs text-white/70 max-md:hidden">
+            {lines.filter(Boolean).map((l) => <li key={String(l)}>{l}</li>)}
+          </ul>
+        </motion.aside>
+      </div>
     </div>
+  );
+}
+
+/** Create a guest account, then enter the emailed code. Lives on its own page. */
+function RegisterForm({ slug, name, onDone }: { slug: string; name?: string; onDone: () => void }) {
+  const [email, setEmail] = useState("");
+  if (email)
+    return (
+      <>
+        <p className="mb-3 text-sm text-slate-600">If {email} can be registered, a code is on its way. Enter it below.</p>
+        <Form submit="Verify email" fields={[{ name: "code", required: true }]}
+          onSubmit={(v) => post("auth/verify-email/", { tenant: slug, email, code: v.code }, false).then(onDone)} />
+        <Button variant="secondary" className="mt-2 w-full" onClick={() => post("auth/resend-code/", { tenant: slug, email }, false)}>Send a new code</Button>
+      </>
+    );
+  return (
+    <>
+      <p className="mb-3 text-sm text-slate-600">
+        Read the <Link className="link" target="_blank" to={`/hotels/${slug}/policies/terms`}>Terms and Conditions</Link> and{" "}
+        <Link className="link" target="_blank" to={`/hotels/${slug}/policies/privacy`}>Privacy Policy</Link>{name ? ` of ${name}` : ""}.
+      </p>
+      <Form submit="Create account" fields={[
+        { name: "full_name", required: true },
+        { name: "email", type: "email", required: true },
+        { name: "phone" },
+        { name: "password", type: "password", required: true },
+        { name: "accept_terms", type: "checkbox", label: "I accept the Terms and Conditions and Privacy Policy" },
+      ]} onSubmit={(v) => post(`public/hotels/${slug}/register/`, { accept_terms: false, ...v }, false).then(() => setEmail(v.email))} />
+      <GoogleButton tenant={slug} onDone={() => (window.location.href = "/app")} />
+    </>
   );
 }
 
@@ -72,6 +113,7 @@ export function Login() {
   // the hotel comes from the link that was followed; without one the server finds it from the account
   const hotel = params.get("hotel") ?? "";
   const hotelName = useHotelName(hotel);
+  const registering = useLocation().pathname === "/register" && !!hotel && hotel !== "platform";
   const [choice, setChoice] = useState<{ email: string; password: string; hotels: { slug: string; name: string }[] } | null>(null);
   const [error, setError] = useState("");
   const next = params.get("next") ?? "";
@@ -87,8 +129,13 @@ export function Login() {
     });
   };
   return (
-    <Shell title="Sign in" where={hotelName} hotel={hotel}>
-      {choice ? (
+    <Shell title={registering ? "Create your account" : "Sign in"} where={hotelName} hotel={hotel} flip={registering}
+      swap={registering ? { text: "Already have an account?", label: "Sign in", to: signIn(hotel) }
+        : hotel && hotel !== "platform" ? { text: "New here? Create an account to book and manage your stays.", label: "Register", to: `/register?hotel=${encodeURIComponent(hotel)}` }
+        : { text: "Want your property on NTSHOTEL?", label: "Talk to us", to: "/#contact" }}>
+      {registering ? (
+        <RegisterForm slug={hotel} name={hotelName} onDone={() => navigate(`/login?hotel=${encodeURIComponent(hotel)}`, { state: { registered: true } })} />
+      ) : choice ? (
         <div className="space-y-2">
           <p className="mb-3 text-sm text-slate-600">This email has an account in more than one place. Which one do you want?</p>
           {choice.hotels.map((h) => <Button key={h.slug} variant="secondary" className="w-full" onClick={() => choose(h.slug)}>{h.name}</Button>)}
@@ -115,10 +162,14 @@ export function Login() {
       }} />
       )}
       <ErrorNote message={error} />
-      <p className="mt-4 text-sm">
-        <Link className="link" to={hotel ? `/forgot-password?hotel=${encodeURIComponent(hotel)}` : "/forgot-password"}>Forgot your password?</Link>
-      </p>
-      <GoogleButton tenant={hotel || "platform"} onDone={done} />
+      {!registering && (
+        <>
+          <p className="mt-4 text-sm">
+            <Link className="link" to={hotel ? `/forgot-password?hotel=${encodeURIComponent(hotel)}` : "/forgot-password"}>Forgot your password?</Link>
+          </p>
+          <GoogleButton tenant={hotel || "platform"} onDone={done} />
+        </>
+      )}
     </Shell>
   );
 }

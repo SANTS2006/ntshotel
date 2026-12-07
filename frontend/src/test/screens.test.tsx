@@ -181,11 +181,10 @@ describe("guest pages", () => {
       </MemoryRouter>,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Register" }));
-    await user.type(screen.getByLabelText(/full name/i), "Nia Guest");
-    const dialog = screen.getByRole("dialog");
-    await user.type(dialog.querySelector('input[type="email"]')!, "nia@x.test");
-    await user.type(dialog.querySelector('input[type="password"]')!, "a-long-password");
+    await user.click(await screen.findByRole("link", { name: "Register" }));
+    await user.type(await screen.findByLabelText(/full name/i), "Nia Guest");
+    await user.type(document.querySelector('input[type="email"]')!, "nia@x.test");
+    await user.type(document.querySelector('input[type="password"]')!, "a-long-password");
     await user.click(screen.getByLabelText(/I accept/));
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("button", { name: "Verify email" })).toBeTruthy();
