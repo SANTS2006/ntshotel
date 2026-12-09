@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Inbox, MoreHorizontal, Search, X } from "lucide-react";
 import { createPortal } from "react-dom";
+import { PhoneInput } from "./PhoneInput";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { api, rows, type Row } from "../lib/api";
 import { Loader, LogoMark } from "./Loader";
@@ -493,6 +494,8 @@ function ColorPicker({ value, onChange, label: what, fallback }: { value: any; o
 function Control({ field, value, onChange }: { field: Field; value: any; onChange: (v: any) => void }) {
   const type = field.type ?? "text";
   const placeholder = field.placeholder ?? `Enter your ${nameOf(field)}`;
+  // any field that holds a phone number asks for the country code first
+  if (type === "text" && /(^|_)(phone|whatsapp|mobile)/.test(field.name)) return <PhoneInput value={value} onChange={onChange} required={field.required} label={nameOf(field)} />;
   if (type === "checks") return <Checks field={field} value={value} onChange={onChange} />;
   if (type === "color") return <ColorPicker value={value} onChange={onChange} label={nameOf(field)} fallback={String(field.default ?? "#0f4c81")} />;
   if (type === "file")

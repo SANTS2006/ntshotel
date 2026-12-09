@@ -172,7 +172,7 @@ export function Account() {
           {saved && <Notice>{saved}</Notice>}
           <Form submit="Save details" initial={{ full_name: me.full_name, phone: me.phone ?? "" }} fields={[
             { name: "full_name", required: true },
-            { name: "phone", help: "With the country code, like +232 76 123456, if you want texts." },
+            { name: "phone", help: "Choose your country code, then your number, if you want texts." },
           ]} onSubmit={async (v) => {
             await api("auth/me/", { method: "PATCH", body: v });
             await reload();

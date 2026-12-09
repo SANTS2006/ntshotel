@@ -41,7 +41,7 @@ export function Withdrawals() {
             <Form key={key} submit="Withdraw" fields={[
               { name: "amount", type: "money", required: true },
               { name: "provider_id", type: "select", label: "Mobile money", options: PROVIDERS, required: true },
-              { name: "phone", required: true, help: "+232 followed by 8 digits. Check it carefully: it cannot be undone." },
+              { name: "phone", required: true, help: "Choose +232, then the 8 digits. Check it carefully: it cannot be undone." },
               { name: "password", type: "password", required: true, label: "Your password" },
               ...(s.two_step ? [{ name: "otp", required: true, label: "Code from your authenticator app" }] : []),
             ]} onSubmit={async (v) => {
