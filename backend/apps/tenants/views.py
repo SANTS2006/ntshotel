@@ -108,6 +108,11 @@ class BranchViewSet(TenantScopedViewSet):
     permission_classes = [IsAuthenticated, PasswordChangeNotPending, HasTenantPermission]
     required_permission = {"list": "rooms.view", "retrieve": "rooms.view", "*": "branches.manage"}
 
+    def perform_create(self, serializer):
+        from .billing import check_limit
+        check_limit(self.request.user.tenant, "branches")
+        super().perform_create(serializer)
+
 
 class DepartmentViewSet(TenantScopedViewSet):
     base_queryset = Department.objects.all().order_by("name")

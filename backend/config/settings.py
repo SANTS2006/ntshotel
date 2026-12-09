@@ -38,6 +38,8 @@ FRONTEND_URL = _site_url("FRONTEND_URL", "http://localhost:5173")
 FRONTEND_DIST = env("FRONTEND_DIST", default="") or str(BASE_DIR.parent / "frontend" / "dist")
 # Shown on the platform's public website. Empty values are left off the page.
 PLATFORM_CONTACT_EMAIL = env("PLATFORM_CONTACT_EMAIL", default="")
+PLATFORM_INVOICE_PREFIX = env("PLATFORM_INVOICE_PREFIX", default="NTS")  # numbers hotels' invoices from the platform
+BILLING_GRACE_DAYS = env.int("BILLING_GRACE_DAYS", default=7)  # days after the due date before an unpaid hotel is suspended
 PLATFORM_CONTACT_PHONE = env("PLATFORM_CONTACT_PHONE", default="")
 PLATFORM_WHATSAPP = env("PLATFORM_WHATSAPP", default="")
 PLATFORM_PRICING_TEXT = env("PLATFORM_PRICING_TEXT", default="")
@@ -159,6 +161,7 @@ CELERY_BEAT_SCHEDULE = {
     "nightly-backup": {"task": "apps.backups.tasks.nightly_backup", "schedule": 24 * 60 * 60},
     "guest-data-retention": {"task": "apps.guestcare.tasks.apply_guest_retention", "schedule": 24 * 60 * 60},
     "guest-reminders": {"task": "apps.reservations.tasks.send_reminders", "schedule": 60 * 60},
+    "billing-cycle": {"task": "apps.tenants.billing.run_cycle_task", "schedule": 6 * 60 * 60},
     "expire-booking-holds": {"task": "apps.payments.tasks.expire_holds", "schedule": 60.0},
     "reconcile-payments": {"task": "apps.payments.tasks.reconcile_pending_payments", "schedule": 300.0},
 }

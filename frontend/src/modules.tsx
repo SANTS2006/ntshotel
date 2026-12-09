@@ -16,6 +16,12 @@ const category = (name = "category", extra: Partial<Field> = {}) => ref(name, "r
 const branch = ref("branch", "branches/", undefined, { help: "Needed for hotel-level accounts." });
 const staffRef = (name: string, extra: Partial<Field> = {}) => ref(name, "staff/", (r) => r.full_name || r.email, extra);
 const resource = (r: Resource) => r;
+const PLAN_FIELDS: Field[] = [req("name"), req("code", { help: "A short name for the plan, like starter. It cannot be changed later." }), f("description"),
+  req("price", { type: "money" }), select("currency", "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR", { default: "SLE" }), select("interval", "monthly quarterly yearly", { default: "monthly" }),
+  f("trial_days", { type: "number", help: "Free days before the first invoice." }),
+  f("max_rooms", { type: "number", help: "Leave empty for no limit." }), f("max_branches", { type: "number", help: "Leave empty for no limit." }), f("max_staff", { type: "number", label: "Most staff accounts", help: "Leave empty for no limit." }),
+  { name: "features", type: "checks", options: ["restaurant", "events", "inventory", "payroll", "hr", "marketing"], default: [], label: "Included features" },
+  f("is_active", { type: "checkbox", label: "Offered to hotels", default: true })];
 
 export const RESOURCES: Resource[] = [
   resource({
@@ -385,6 +391,36 @@ export const RESOURCES: Resource[] = [
       { label: "Suspend", path: "suspend/", danger: true, show: (r) => r.status === "active" },
       { label: "Activate", path: "activate/", show: (r) => r.status !== "active" },
       { label: "Deactivate", path: "deactivate/", danger: true, show: (r) => r.status !== "deactivated" },
+    ],
+  }),
+  resource({
+    slug: "plans", title: "Pricing plans", group: "Platform", endpoint: "platform/plans/", perms: ["platform"],
+    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff` }, ...cols("hotels is_active")],
+    create: { label: "New plan", fields: PLAN_FIELDS },
+    edit: { fields: PLAN_FIELDS.filter((x) => x.name !== "code") },
+    actions: [{ label: "Delete", path: "", method: "DELETE", danger: true, show: (r) => !r.hotels }],
+  }),
+  resource({
+    slug: "subscriptions", title: "Hotel subscriptions", group: "Platform", endpoint: "platform/subscriptions/", perms: ["platform"],
+    columns: [...cols("hotel plan_name status period_end price currency"),
+      { key: "usage", title: "Usage", render: (r) => `${r.usage.rooms}/${r.limits.rooms ?? "∞"} rooms · ${r.usage.branches}/${r.limits.branches ?? "∞"} branches · ${r.usage.staff}/${r.limits.staff ?? "∞"} staff` },
+      { key: "unpaid", title: "Unpaid" }],
+    create: { label: "Put a hotel on a plan", fields: [ref("tenant", "tenants/", undefined, { required: true }), ref("plan", "platform/plans/", undefined, { required: true }), f("price_override", { type: "money", help: "Only for a price agreed with this hotel. Empty uses the plan's price." }), f("notes")] },
+    edit: { fields: [ref("plan", "platform/plans/", undefined, { required: true }), f("price_override", { type: "money", help: "Empty uses the plan's price." }), f("notes")] },
+    actions: [
+      { label: "Cancel at period end", path: "cancel/", danger: true, show: (r) => !r.cancel_at_period_end && r.status !== "cancelled" },
+      { label: "Resume", path: "resume/", show: (r) => r.cancel_at_period_end || ["cancelled", "suspended", "past_due"].includes(r.status) },
+    ],
+  }),
+  resource({
+    slug: "billing-invoices", title: "Hotel invoices", group: "Platform", endpoint: "platform/billing-invoices/", perms: ["platform"],
+    columns: cols("number hotel description amount currency status due_on paid_at"),
+    create: { label: "New invoice", fields: [ref("tenant", "tenants/", undefined, { required: true }), req("description"), req("amount", { type: "money" }), f("due_on", { type: "date", help: "Empty gives 7 days." })] },
+    actions: [
+      { label: "Email to hotel", path: "send/", show: (r) => !["paid", "void"].includes(r.status) },
+      { label: "Record payment", path: "mark-paid/", show: (r) => !["paid", "void"].includes(r.status), fields: [select("method", "bank_transfer mobile_money cash other"), f("reference", { help: "The transfer or receipt number." })] },
+      { label: "Download PDF", path: "pdf/", download: (r) => `${r.number}.pdf` },
+      { label: "Void", path: "void/", danger: true, show: (r) => r.status !== "paid" && r.status !== "void" },
     ],
   }),
   resource({

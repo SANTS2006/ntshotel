@@ -62,6 +62,7 @@ export function navigation(me: Me | null, can: (...codes: string[]) => boolean):
     { group: "Money", to: "/app/withdrawals", label: "Withdrawals", icon: Banknote, show: wide && can("payments.withdraw") },
     { group: "Hotel", to: "/app/website", label: "Website", icon: Globe, show: wide && can("website.manage", "settings.manage") },
     { group: "Hotel", to: "/app/privacy", label: "Guest privacy", icon: ShieldCheck, show: wide && can("settings.manage") },
+    { group: "Hotel", to: "/app/billing", label: "Plan and billing", icon: CreditCard, show: wide && can("settings.manage") },
     { group: "Hotel", to: "/app/settings", label: "Settings", icon: Settings, show: wide && can("settings.manage") },
     { group: "Platform", to: "/app/health", label: "System health", icon: Activity, show: platform },
     { group: "Platform", to: "/app/platform-pages", label: "Privacy and terms", icon: ShieldCheck, show: platform },
@@ -71,6 +72,8 @@ export function navigation(me: Me | null, can: (...codes: string[]) => boolean):
     .filter((r) => (r.perms.includes("platform") ? platform : hotel && can(...r.perms)))
     .map((r) => ({ group: r.group, to: `/app/${r.slug}`, label: r.title, icon: ICONS[r.slug] ?? FileText }));
   const all: NavItem[] = [...pages.filter((p) => p.show), ...modules];
-  const names = [...new Set([...GROUPS, ...all.map((i) => i.group)])];
+  // the platform administrator manages hotels first: their group leads and Hotels is its first item
+  if (platform) all.sort((a, b) => Number(b.to === "/app/hotels") - Number(a.to === "/app/hotels"));
+  const names = [...new Set([...(platform ? ["Platform"] : []), ...GROUPS, ...all.map((i) => i.group)])];
   return grouped(names, all);
 }

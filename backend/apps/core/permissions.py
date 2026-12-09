@@ -1,6 +1,12 @@
 from rest_framework.permissions import BasePermission
 
 
+def plan_blocks(user, view):
+    """Why the hotel's plan rules this screen out, or None."""
+    from apps.tenants.billing import feature_blocked
+    return feature_blocked(user, view)
+
+
 class PasswordChangeNotPending(BasePermission):
     """Blocks all endpoints for users who must change their password, except views that opt in."""
     message = "Password change required before continuing."
@@ -35,6 +41,9 @@ class HasTenantPermission(BasePermission):
             return False
         if u.is_platform_admin:
             return True
+        if (blocked := plan_blocks(u, view)):
+            self.message = blocked
+            return False
         required = getattr(view, "required_permission", None)
         if isinstance(required, dict):
             required = required.get(getattr(view, "action", None)) or required.get("*")

@@ -91,7 +91,7 @@ def platform_home(request):
                 ("WhatsApp", settings.PLATFORM_WHATSAPP)) if value]
     body = (f"<h1>Run your hotel or hostel from one system</h1>{_p(text)}{_p(settings.PLATFORM_PRICING_TEXT)}"
             f"{_list(contact)}<p>{_link('/privacy', 'Privacy policy')} {_link('/terms', 'Terms of service')}</p>")
-    return render("/", title=f"{name}: hotel and hostel management software", description=text, body=body,
+    return render("/", title=f"{name}: accommodation management software", description=text, body=body,
                   data={"@graph": [
                       {"@type": "Organization", "@id": f"{_base()}/#organization", "name": name, "url": f"{_base()}/",
                        "logo": f"{_base()}/logo.png"},

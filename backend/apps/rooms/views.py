@@ -47,6 +47,11 @@ class RoomViewSet(SoftDeleteMixin, TenantScopedViewSet):
     required_permission = {**READ_VIEW, "set_status": "rooms.set_status", "images": "rooms.manage"}
     filterset_fields = ("status", "category", "branch")
 
+    def perform_create(self, serializer):
+        from apps.tenants.billing import check_limit
+        check_limit(self.request.user.tenant, "rooms")
+        super().perform_create(serializer)
+
     def get_queryset(self):
         qs = super().get_queryset()
         p = self.request.query_params

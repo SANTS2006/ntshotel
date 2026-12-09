@@ -39,6 +39,8 @@ def validate_slug(slug):
 
 def create_staff_user(*, tenant, email, full_name, role, branch=None, phone="", request=None):
     """Creates a staff account with temp password + single-use invitation. Returns (user, raw_invite_token)."""
+    from .billing import check_limit
+    check_limit(tenant, "staff")
     pwd = temp_password(tenant.name)
     user = User.objects.create_user(
         email=email, password=pwd, tenant=tenant, branch=branch, role=role, full_name=full_name, phone=phone,

@@ -71,7 +71,7 @@ def platform_branded(title, body_html):
     site = settings.FRONTEND_URL.rstrip("/")
     contact = [f'<a href="mailto:{escape(settings.PLATFORM_CONTACT_EMAIL)}" style="color:#64748b">{escape(settings.PLATFORM_CONTACT_EMAIL)}</a>'
                if settings.PLATFORM_CONTACT_EMAIL else "", escape(settings.PLATFORM_CONTACT_PHONE)]
-    lines = [f"<b>{escape(settings.PLATFORM_NAME)}</b>: hotel and hostel management",
+    lines = [f"<b>{escape(settings.PLATFORM_NAME)}</b>: accommodation management",
              " &middot; ".join(c for c in contact if c) or "", f'<a href="{escape(site)}" style="color:#64748b">{escape(site)}</a>']
     return _shell(name=settings.PLATFORM_NAME, color=NAVY, logo=f"{site}/logo-96.png", title=title, body_html=body_html,
                   site=site, footer_lines=[line for line in lines if line])

@@ -140,3 +140,91 @@ class SiteMessage(BaseModel):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["tenant", "kind", "-created_at"])]
+
+
+# --- Plans and billing: what each hotel pays the platform for, and what that buys -------------------------
+FEATURES = {
+    "restaurant": "Restaurant and orders", "events": "Events and venues", "inventory": "Inventory and purchasing",
+    "payroll": "Payroll", "hr": "Staff rota, attendance and leave", "marketing": "Marketing and promotions",
+}
+
+
+class Plan(BaseModel):
+    class Interval(models.TextChoices):
+        MONTHLY = "monthly"
+        QUARTERLY = "quarterly"
+        YEARLY = "yearly"
+
+    name = models.CharField(max_length=100)
+    code = models.SlugField(max_length=40, unique=True)
+    description = models.CharField(max_length=300, blank=True)
+    price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    currency = models.CharField(max_length=3, default="SLE", validators=[validate_currency])
+    interval = models.CharField(max_length=10, choices=Interval.choices, default=Interval.MONTHLY)
+    trial_days = models.PositiveIntegerField(default=0)
+    # empty means unlimited
+    max_rooms = models.PositiveIntegerField(null=True, blank=True)
+    max_branches = models.PositiveIntegerField(null=True, blank=True)
+    max_staff = models.PositiveIntegerField(null=True, blank=True)
+    features = models.JSONField(default=list, blank=True)  # codes from FEATURES
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["price", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Subscription(BaseModel):
+    class Status(models.TextChoices):
+        TRIALING = "trialing"
+        ACTIVE = "active"
+        PAST_DUE = "past_due"
+        SUSPENDED = "suspended"
+        CANCELLED = "cancelled"
+
+    tenant = models.OneToOneField(Tenant, on_delete=models.CASCADE, related_name="subscription")
+    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    period_start = models.DateField()
+    period_end = models.DateField()  # the plan is paid for up to here; the next invoice is raised after it
+    trial_ends_at = models.DateField(null=True, blank=True)
+    price_override = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a negotiated price
+    cancel_at_period_end = models.BooleanField(default=False)
+    notes = models.CharField(max_length=300, blank=True)
+
+    @property
+    def price(self):
+        return self.plan.price if self.price_override is None else self.price_override
+
+
+class BillingInvoice(BaseModel):
+    """What the platform bills a hotel. Numbered in order and never deleted: a mistake is voided, not erased."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft"
+        SENT = "sent"
+        PAID = "paid"
+        VOID = "void"
+
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="billing_invoices")
+    subscription = models.ForeignKey(Subscription, on_delete=models.SET_NULL, null=True, blank=True, related_name="invoices")
+    sequence = models.PositiveIntegerField(unique=True)
+    number = models.CharField(max_length=30, unique=True)
+    description = models.CharField(max_length=300)
+    period_start = models.DateField(null=True, blank=True)
+    period_end = models.DateField(null=True, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="SLE")
+    status = models.CharField(max_length=6, choices=Status.choices, default=Status.DRAFT, db_index=True)
+    issued_on = models.DateField()
+    due_on = models.DateField()
+    sent_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    payment_method = models.CharField(max_length=30, blank=True)
+    payment_reference = models.CharField(max_length=100, blank=True)
+    notes = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-sequence"]

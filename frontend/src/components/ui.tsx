@@ -564,7 +564,7 @@ export function clean(values: Row, fields: Field[], initial: Row = {}): Row {
     if (f.type === "lines") v = (v ?? []).map((line: Row) => clean(line, f.fields!)).filter((l: Row) => Object.keys(l).length);
     // a file field holding a string is the current picture's address, not a new upload
     if (f.type === "file" && !(v instanceof File)) continue;
-    const emptied = v === "" && !!initial[f.name] && ["text", "textarea", "email", undefined].includes(f.type);
+    const emptied = v === "" && !!initial[f.name] && ["text", "textarea", "email", "number", undefined].includes(f.type);
     if (v !== undefined && (v !== "" || emptied)) out[f.name] = v;
   }
   return out;

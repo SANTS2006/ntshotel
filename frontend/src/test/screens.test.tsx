@@ -468,7 +468,7 @@ describe("profile, guest space and appearance", () => {
     fakeApi({ ...shell, "GET auth/me/": me([], { tenant: null, role: null, is_platform_admin: true }), "GET dashboard/": { cards: [] }, "POST auth/logout/": {} });
     open("/app");
     await signOut();
-    expect(await screen.findByRole("heading", { name: "Run your hotel or hostel from one system" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Run any place guests stay from one system" })).toBeTruthy();
   });
 
   it.each([

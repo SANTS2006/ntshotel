@@ -5,13 +5,16 @@ from rest_framework.response import Response
 
 from apps.reservations.services import AvailabilityConflict, BookingError
 
-from .permissions import PasswordChangeNotPending
+from .permissions import PasswordChangeNotPending, plan_blocks
 
 
 class AnyOf(BasePermission):
     """view.permission_map = {action: (codenames...), "*": (...)}; any one is enough. Deny by default."""
 
     def has_permission(self, request, view):
+        if request.user.is_authenticated and (blocked := plan_blocks(request.user, view)):
+            self.message = blocked
+            return False
         allowed = view.permission_map.get(getattr(view, "action", None), view.permission_map.get("*", ()))
         return any(request.user.has_role_permission(c) for c in allowed)
 

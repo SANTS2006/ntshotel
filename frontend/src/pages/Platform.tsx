@@ -1,5 +1,5 @@
 /** The platform's own public website. It lists only what the system does. */
-import { ArrowRight, BedDouble, CalendarCheck, CreditCard, Globe, Mail, MessageCircle, Phone, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
+import { ArrowRight, BedDouble, Building2, CalendarCheck, CreditCard, GraduationCap, Home, Tent, Globe, Mail, MessageCircle, Phone, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandLogo } from "../components/Brand";
@@ -31,10 +31,14 @@ const FOR = [
   [Users, "Guest houses", "Simple bookings and a website without the heavy software."],
   [CalendarCheck, "Hostels", "Book by the bed, manage shared rooms and groups."],
   [Utensils, "Resorts and lodges", "Packages, events, venues and a busy restaurant."],
+  [Home, "Apartments and serviced flats", "Short and long stays, per-night or monthly rates, and housekeeping between guests."],
+  [Building2, "Motels, inns and boutique stays", "A small team, a few rooms and everything in one place."],
+  [Tent, "Camps and eco-lodges", "Tents, cabins and huts, with packages, activities and a booking page."],
+  [GraduationCap, "Student housing and dormitories", "Beds, shared rooms, groups and term bookings."],
 ] as const;
 
 const FAQ = [
-  ["Who is it for?", "Hotels, guest houses and hostels that want bookings, the front desk, payments, housekeeping and staff in one place."],
+  ["Who is it for?", "Any place that rents rooms or beds: hotels, hostels, guest houses, resorts, lodges, apartments, motels, inns, camps, eco-lodges and student housing. If guests stay with you, it covers bookings, the front desk, payments, housekeeping and staff in one place."],
   ["Does each property get its own website?", "Yes. Every property has its own booking website with rooms, photos, policies, a contact form and direct booking."],
   ["Is one hotel's data visible to another?", "No. Each property's data is kept apart, and staff only ever see their own property."],
   ["How do guests pay?", "Through the payment methods the payment provider offers. A booking is only confirmed after the provider confirms the payment to our servers."],
@@ -97,8 +101,8 @@ export function Platform() {
 
   useEffect(() => {
     setPage({
-      title: `${name}: hotel and hostel management software`,
-      description: "Reservations, front desk, payments, restaurant, housekeeping, staff and a booking website for each hotel and hostel.",
+      title: `${name}: accommodation management software`,
+      description: "Reservations, front desk, payments, restaurant, housekeeping, staff and a booking website for hotels, hostels, guest houses, resorts, lodges, apartments and more.",
       image: "/og-image.png",
       jsonLd: { "@graph": [
         { "@type": "Organization", name, url: window.location.origin, logo: `${window.location.origin}/icon-512.png`,
@@ -158,8 +162,8 @@ export function Platform() {
           <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 size-[36rem] rounded-full border border-gold/20" />
           <div className="mx-auto grid w-[90%] max-w-none items-center gap-12 py-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:py-28">
             <div className="relative">
-              <p className="eyebrow !text-gold">Hotel and hostel management</p>
-              <h1 className="display mt-4 text-4xl leading-[1.08] md:text-6xl">Run your hotel or hostel from one system</h1>
+              <p className="eyebrow !text-gold">Accommodation management</p>
+              <h1 className="display mt-4 text-4xl leading-[1.08] md:text-6xl">Run any place guests stay from one system</h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300">Bookings, front desk, payments, housekeeping, staff and a website where guests book directly.</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#contact" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-medium transition hover:brightness-110">Talk to us<ArrowRight className="size-4" aria-hidden="true" /></a>
@@ -210,7 +214,7 @@ export function Platform() {
             ))}
           </ol>
         ))}
-        {section("for", "Who it is for", "Built for the way you run your property", (
+        {section("for", "Who it is for", "Hotels, hostels, resorts, apartments and more", (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {FOR.map(([Icon, title, text]) => (
               <Tilt key={title}><div className="card h-full !p-6"><Icon className="size-7 text-gold" aria-hidden="true" /><h3 className="mt-4 font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p></div></Tilt>
