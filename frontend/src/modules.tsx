@@ -400,6 +400,11 @@ export const RESOURCES: Resource[] = [
     actions: [{ label: "Restore", path: "restore/" }],
   }),
   resource({
+    slug: "platform-admins", title: "Platform team", group: "Platform", endpoint: "platform/admins/", perms: ["platform"],
+    columns: cols("email full_name platform_role is_active"),
+    edit: { fields: [select("platform_role", "super admin finance support", { help: "super: everything. admin: everything except taking money out. finance: billing and withdrawals. support: read only." })] },
+  }),
+  resource({
     slug: "plans", title: "Pricing plans", group: "Platform", endpoint: "platform/plans/", perms: ["platform"],
     columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff` }, ...cols("hotels status")],
     create: { label: "New plan", fields: PLAN_FIELDS },
@@ -413,8 +418,6 @@ export const RESOURCES: Resource[] = [
       { label: "Deactivate", path: "deactivate/", show: (r) => r.status === "active" },
       { label: "Archive", path: "archive/", danger: true, show: (r) => r.status !== "archived" },
       { label: "Restore", path: "restore/", show: (r) => r.status === "archived" },
-      { label: "Move hotels to another plan", path: "migrate/", show: (r) => r.hotels > 0, fields: [ref("to_plan", "platform/plans/", undefined, { required: true, help: "Hotels over the new plan's limits stay where they are; nothing is removed from any hotel." }),
-        f("confirm", { type: "checkbox", label: "Yes, move every hotel that fits" })] },
       { label: "Delete", path: "", method: "DELETE", danger: true, show: (r) => !r.hotels },
     ],
   }),

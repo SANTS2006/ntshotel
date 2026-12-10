@@ -15,6 +15,8 @@ router.register("feedback", messages.HotelFeedback, basename="feedback")
 router.register("platform/plans", billing_views.PlanViewSet, basename="platform-plan")
 router.register("platform/subscriptions", billing_views.SubscriptionViewSet, basename="platform-subscription")
 router.register("platform/subscription-payments", billing_views.PaymentViewSet, basename="platform-subscription-payment")
+router.register("platform/withdrawals", billing_views.PlatformWithdrawalViewSet, basename="platform-withdrawal")
+router.register("platform/admins", billing_views.PlatformAdminViewSet, basename="platform-admin")
 router.register("platform/billing-invoices", billing_views.BillViewSet, basename="platform-billing-invoice")
 router.register("platform/contact-messages", messages.PlatformContact, basename="platform-contact-message")
 router.register("platform/feedback", messages.PlatformFeedback, basename="platform-feedback")
@@ -23,6 +25,7 @@ urlpatterns = [path("platform/analytics/", analytics.AnalyticsView.as_view()),
                path("platform/billing/run/", billing_views.RunCycleView.as_view()),
                path("hotel/billing/", billing_views.HotelBillingView.as_view()),
                path("hotel/billing/invoices/<uuid:pk>/pdf/", billing_views.HotelInvoicePdfView.as_view()),
+               path("hotel/billing/plans/", billing_views.HotelPlansView.as_view()),
                path("hotel/billing/invoices/<uuid:pk>/pay/", billing_views.HotelInvoicePayView.as_view()),
                path("hotel/billing/invoices/<uuid:pk>/verify/", billing_views.HotelInvoiceVerifyView.as_view()),
                path("public/hotels/<slug:slug>/", PublicTenantView.as_view()), path("hotel/policies/", HotelPolicyView.as_view()),

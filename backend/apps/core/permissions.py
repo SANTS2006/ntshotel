@@ -24,9 +24,21 @@ class PasswordChangeNotPending(BasePermission):
 
 
 class IsPlatformAdmin(BasePermission):
+    """Platform staff only, and only as far as their platform role goes. Support reads; finance writes billing and money;
+    admin writes everything except taking money out; super does all. Views opt in with finance_write / finance_only."""
+
     def has_permission(self, request, view):
         u = request.user
-        return bool(u and u.is_authenticated and u.is_platform_admin)
+        if not (u and u.is_authenticated and u.is_platform_admin):
+            return False
+        role = getattr(u, "platform_role", "super")
+        if role == "super" or request.method in ("GET", "HEAD", "OPTIONS"):
+            return True
+        if getattr(view, "finance_only", False):
+            return False
+        if role == "finance":
+            return bool(getattr(view, "finance_write", False))
+        return role == "admin"
 
 
 class HasTenantPermission(BasePermission):

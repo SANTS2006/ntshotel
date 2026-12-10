@@ -5008,6 +5008,78 @@
                 }
             }
         },
+        "/api/v1/hotel/billing/plans/": {
+            "get": {
+                "operationId": "v1_hotel_billing_plans_retrieve",
+                "description": "The plans this hotel may move to, and what moving would cost or require.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1_hotel_billing_plans_create",
+                "description": "The plans this hotel may move to, and what moving would cost or require.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePlanInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePlanInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePlanInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/hotel/policies/": {
             "get": {
                 "operationId": "v1_hotel_policies_retrieve",
@@ -9839,6 +9911,145 @@
                 }
             }
         },
+        "/api/v1/platform/admins/": {
+            "get": {
+                "operationId": "v1_platform_admins_list",
+                "description": "Who on the platform team may do what. Only a super administrator can change it, and never their own role.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPlatformAdminList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/admins/{id}/": {
+            "get": {
+                "operationId": "v1_platform_admins_retrieve",
+                "description": "Who on the platform team may do what. Only a super administrator can change it, and never their own role.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this user.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformAdmin"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1_platform_admins_partial_update",
+                "description": "Who on the platform team may do what. Only a super administrator can change it, and never their own role.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this user.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPlatformAdmin"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPlatformAdmin"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedPlatformAdmin"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformAdmin"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/platform/analytics/": {
             "get": {
                 "operationId": "v1_platform_analytics_retrieve",
@@ -12212,6 +12423,199 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Subscription"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/withdrawals/": {
+            "get": {
+                "operationId": "v1_platform_withdrawals_list",
+                "description": "The platform's own revenue. Super and finance administrators only; never a hotel's money.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPlatformWithdrawalList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1_platform_withdrawals_create",
+                "description": "The platform's own revenue. Super and finance administrators only; never a hotel's money.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlatformWithdrawalInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlatformWithdrawalInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlatformWithdrawalInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformWithdrawal"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/withdrawals/{id}/": {
+            "get": {
+                "operationId": "v1_platform_withdrawals_retrieve",
+                "description": "The platform's own revenue. Super and finance administrators only; never a hotel's money.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this platform withdrawal.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformWithdrawal"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/withdrawals/{id}/sync/": {
+            "post": {
+                "operationId": "v1_platform_withdrawals_sync_create",
+                "description": "The platform's own revenue. Super and finance administrators only; never a hotel's money.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this platform withdrawal.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlatformWithdrawal"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/withdrawals/summary/": {
+            "get": {
+                "operationId": "v1_platform_withdrawals_summary_retrieve",
+                "description": "The platform's own revenue. Super and finance administrators only; never a hotel's money.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
                                 }
                             }
                         },
@@ -20891,6 +21295,25 @@
                 "type": "string",
                 "description": "* `single` - Single\n* `double` - Double\n* `bunk_top` - Bunk Top\n* `bunk_bottom` - Bunk Bottom"
             },
+            "BillingInvoiceStatus": {
+                "enum": [
+                    "draft",
+                    "sent",
+                    "paid",
+                    "void"
+                ],
+                "type": "string",
+                "description": "* `draft` - Draft\n* `sent` - Sent\n* `paid` - Paid\n* `void` - Void"
+            },
+            "BillingPaymentStatus": {
+                "enum": [
+                    "pending",
+                    "succeeded",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `pending` - Pending\n* `succeeded` - Succeeded\n* `failed` - Failed"
+            },
             "BookingPayment": {
                 "type": "object",
                 "properties": {
@@ -21346,6 +21769,22 @@
                 "required": [
                     "new_password",
                     "old_password"
+                ]
+            },
+            "ChangePlanInput": {
+                "type": "object",
+                "properties": {
+                    "plan": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "plan"
                 ]
             },
             "ChangeQuote": {
@@ -26071,6 +26510,37 @@
                     }
                 }
             },
+            "PaginatedPlatformAdminList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformAdmin"
+                        }
+                    }
+                }
+            },
             "PaginatedPlatformBillList": {
                 "type": "object",
                 "required": [
@@ -26098,6 +26568,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/PlatformBill"
+                        }
+                    }
+                }
+            },
+            "PaginatedPlatformWithdrawalList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlatformWithdrawal"
                         }
                     }
                 }
@@ -27625,6 +28126,31 @@
                     }
                 }
             },
+            "PatchedPlatformAdmin": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true
+                    },
+                    "full_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "platform_role": {
+                        "$ref": "#/components/schemas/PlatformRoleEnum"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                }
+            },
             "PatchedProfileInput": {
                 "type": "object",
                 "properties": {
@@ -28144,7 +28670,7 @@
                     "status": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/SubscriptionStatusEnum"
+                                "$ref": "#/components/schemas/SubscriptionStatus"
                             }
                         ],
                         "readOnly": true
@@ -28489,7 +29015,7 @@
                     "status": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/PaymentStatusEnum"
+                                "$ref": "#/components/schemas/BillingPaymentStatus"
                             }
                         ],
                         "readOnly": true
@@ -28583,15 +29109,6 @@
                 ],
                 "type": "string",
                 "description": "* `pay_at_hotel` - pay_at_hotel\n* `deposit` - deposit\n* `full` - full\n* `non_refundable` - non_refundable"
-            },
-            "PaymentStatusEnum": {
-                "enum": [
-                    "pending",
-                    "succeeded",
-                    "failed"
-                ],
-                "type": "string",
-                "description": "* `pending` - Pending\n* `succeeded` - Succeeded\n* `failed` - Failed"
             },
             "PayrollDecision": {
                 "type": "object",
@@ -28879,6 +29396,36 @@
                     "status"
                 ]
             },
+            "PlatformAdmin": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true
+                    },
+                    "full_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "platform_role": {
+                        "$ref": "#/components/schemas/PlatformRoleEnum"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "email",
+                    "full_name",
+                    "id"
+                ]
+            },
             "PlatformBill": {
                 "type": "object",
                 "properties": {
@@ -28925,7 +29472,7 @@
                     "status": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/PlatformBillStatusEnum"
+                                "$ref": "#/components/schemas/BillingInvoiceStatus"
                             }
                         ],
                         "readOnly": true
@@ -28979,16 +29526,6 @@
                     "tenant"
                 ]
             },
-            "PlatformBillStatusEnum": {
-                "enum": [
-                    "draft",
-                    "sent",
-                    "paid",
-                    "void"
-                ],
-                "type": "string",
-                "description": "* `draft` - Draft\n* `sent` - Sent\n* `paid` - Paid\n* `void` - Void"
-            },
             "PlatformInfo": {
                 "type": "object",
                 "properties": {
@@ -29039,6 +29576,138 @@
                     "key",
                     "updated_at"
                 ]
+            },
+            "PlatformRoleEnum": {
+                "enum": [
+                    "super",
+                    "admin",
+                    "finance",
+                    "support"
+                ],
+                "type": "string",
+                "description": "* `super` - Super administrator\n* `admin` - Platform administrator\n* `finance` - Finance administrator\n* `support` - Support administrator"
+            },
+            "PlatformWithdrawal": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "amount": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+                        "readOnly": true
+                    },
+                    "currency": {
+                        "type": "string",
+                        "readOnly": true,
+                        "default": "SLE"
+                    },
+                    "provider_id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "phone": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PlatformWithdrawalStatus"
+                            }
+                        ],
+                        "readOnly": true,
+                        "default": "sending"
+                    },
+                    "requested_by": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "failure_code": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "sent_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "completed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "amount",
+                    "completed_at",
+                    "currency",
+                    "failure_code",
+                    "id",
+                    "number",
+                    "phone",
+                    "provider_id",
+                    "requested_by",
+                    "sent_at",
+                    "status"
+                ]
+            },
+            "PlatformWithdrawalInput": {
+                "type": "object",
+                "properties": {
+                    "amount": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$"
+                    },
+                    "provider_id": {
+                        "$ref": "#/components/schemas/ProviderIdEnum"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "password": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "maxLength": 128
+                    },
+                    "otp": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "maxLength": 20
+                    },
+                    "idempotency_key": {
+                        "type": "string",
+                        "maxLength": 64
+                    }
+                },
+                "required": [
+                    "amount",
+                    "idempotency_key",
+                    "password",
+                    "phone",
+                    "provider_id"
+                ]
+            },
+            "PlatformWithdrawalStatus": {
+                "enum": [
+                    "sending",
+                    "processing",
+                    "completed",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `sending` - Sending\n* `processing` - Processing\n* `completed` - Completed\n* `failed` - Failed"
             },
             "PreferenceInput": {
                 "type": "object",
@@ -32707,7 +33376,7 @@
                     "status": {
                         "allOf": [
                             {
-                                "$ref": "#/components/schemas/SubscriptionStatusEnum"
+                                "$ref": "#/components/schemas/SubscriptionStatus"
                             }
                         ],
                         "readOnly": true
@@ -32783,7 +33452,7 @@
                     "usage"
                 ]
             },
-            "SubscriptionStatusEnum": {
+            "SubscriptionStatus": {
                 "enum": [
                     "trialing",
                     "active",
@@ -33638,7 +34307,7 @@
                         "maxLength": 20
                     },
                     "status": {
-                        "$ref": "#/components/schemas/WithdrawalStatusEnum"
+                        "$ref": "#/components/schemas/PlatformWithdrawalStatus"
                     },
                     "requested_by": {
                         "type": "string",
@@ -33728,16 +34397,6 @@
                 "required": [
                     "provider_payout_id"
                 ]
-            },
-            "WithdrawalStatusEnum": {
-                "enum": [
-                    "sending",
-                    "processing",
-                    "completed",
-                    "failed"
-                ],
-                "type": "string",
-                "description": "* `sending` - Sending\n* `processing` - Processing\n* `completed` - Completed\n* `failed` - Failed"
             },
             "WithdrawalSummary": {
                 "type": "object",

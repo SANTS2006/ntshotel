@@ -16,12 +16,18 @@ from apps.core.permissions import IsPlatformAdmin, PasswordChangeNotPending
 
 from apps.payments import monime
 
-from . import billing
+from decimal import Decimal
+
+from rest_framework.exceptions import PermissionDenied
+
+from apps.accounts.models import User
+
+from . import billing, platform_withdrawals
 from django.utils import timezone
 
 from apps.audit_logs.service import log_action
 
-from .models import FEATURES, BillingInvoice, BillingPayment, Plan, PlanPriceChange, Subscription, SubscriptionEvent, Tenant, validate_currency
+from .models import FEATURES, BillingInvoice, BillingPayment, Plan, PlanPriceChange, PlatformWithdrawal, Subscription, SubscriptionEvent, Tenant, validate_currency
 
 
 class PlanSerializer(serializers.ModelSerializer):
@@ -298,6 +304,7 @@ def pdf_response(inv):
 
 
 class BillViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
+    finance_write = True
     queryset = BillingInvoice.objects.select_related("tenant").order_by("-sequence")
     serializer_class = PlatformBillSerializer
     permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
@@ -392,6 +399,41 @@ def _own_invoice(request, pk):
     return inv
 
 
+class ChangePlanInput(serializers.Serializer):
+    plan = serializers.PrimaryKeyRelatedField(queryset=Plan.objects.filter(is_active=True, archived_at__isnull=True))
+    confirm = serializers.BooleanField(default=False)
+
+
+class HotelPlansView(APIView):
+    """The plans this hotel may move to, and what moving would cost or require."""
+
+    permission_classes = PERMS
+    permission_map = {"*": ("settings.manage",)}
+    billing_portal = True
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        sub = getattr(request.user.tenant, "subscription", None)
+        out = []
+        for plan in Plan.objects.filter(is_active=True, archived_at__isnull=True).order_by("price"):
+            try:
+                quote = billing.plan_change_quote(sub, plan) if sub else None
+            except ValidationError as exc:
+                quote = {"unavailable": str(exc.detail.get("plan", [""])[0]) if isinstance(exc.detail, dict) else ""}
+            out.append({**PlanSerializer(plan).data, "current": bool(sub and sub.plan_id == plan.pk), "quote": quote})
+        return Response({"plans": out, "scheduled": sub.next_plan.name if sub and sub.next_plan_id else None})
+
+    @extend_schema(request=ChangePlanInput, responses={200: dict})
+    def post(self, request):
+        sub = getattr(request.user.tenant, "subscription", None)
+        if not sub:
+            raise ValidationError({"detail": "No plan has been set up for this hotel yet."})
+        d = valid(request, ChangePlanInput)
+        if not d["confirm"]:
+            return Response({"quote": billing.plan_change_quote(sub, d["plan"])})
+        return Response(billing.change_plan(sub, d["plan"], user=request.user))
+
+
 class HotelInvoicePayView(APIView):
     """Start paying one of this hotel's own invoices. The money goes to the platform's account, never the hotel's."""
 
@@ -445,3 +487,110 @@ class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
     filterset_fields = ("status", "tenant")
+
+
+class PlatformWithdrawalSerializer(serializers.ModelSerializer):
+    requested_by = serializers.CharField(source="requested_by.email", read_only=True, default=None)
+
+    class Meta:
+        model = PlatformWithdrawal
+        fields = ["id", "number", "amount", "currency", "provider_id", "phone", "status", "requested_by", "failure_code", "sent_at", "completed_at"]
+        read_only_fields = fields
+
+
+class PlatformWithdrawalInput(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
+    provider_id = serializers.ChoiceField(choices=list(monime.MOMO_PROVIDERS))
+    phone = serializers.CharField(max_length=20)
+    password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+    otp = serializers.CharField(max_length=20, required=False, allow_blank=True, write_only=True)
+    idempotency_key = serializers.CharField(max_length=64)
+
+
+class PlatformWithdrawalViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """The platform's own revenue. Super and finance administrators only; never a hotel's money."""
+    queryset = PlatformWithdrawal.objects.select_related("requested_by")
+    serializer_class = PlatformWithdrawalSerializer
+    permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
+    finance_only = True
+    finance_write = True
+
+    def get_throttles(self):
+        if self.action == "create":
+            from rest_framework.throttling import ScopedRateThrottle
+            self.throttle_scope = "auth"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
+    def _allowed(self, request):
+        if request.user.platform_role not in ("super", "finance"):
+            raise PermissionDenied("Only a super or finance administrator may see or move platform revenue.")
+
+    def list(self, request, *a, **k):
+        self._allowed(request)
+        return super().list(request, *a, **k)
+
+    @extend_schema(responses={200: dict})
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        self._allowed(request)
+        try:
+            platform_withdrawals.account()
+            enabled, why = True, ""
+        except ValidationError as exc:
+            enabled, why = False, str(exc.detail.get("detail", [""])[0])
+        return Response({"enabled": enabled, "reason": why, "two_step": request.user.mfa_enabled, **{k: str(v) for k, v in platform_withdrawals.balance().items()}})
+
+    @extend_schema(request=None, responses=PlatformWithdrawalSerializer)
+    @action(detail=True, methods=["post"])
+    def sync(self, request, pk=None):
+        self._allowed(request)
+        try:
+            return Response(PlatformWithdrawalSerializer(platform_withdrawals.sync(self.get_object())).data)
+        except monime.MonimeError:
+            return Response({"error": {"code": "provider_unavailable", "detail": "Monime could not be reached."}}, status=502)
+
+    @extend_schema(request=PlatformWithdrawalInput, responses={201: PlatformWithdrawalSerializer})
+    def create(self, request):
+        self._allowed(request)
+        from apps.accounts.security import second_factor_error
+        d = dict(valid(request, PlatformWithdrawalInput))
+        password, otp = d.pop("password"), d.pop("otp", "")
+        if not request.user.check_password(password):
+            log_action("platform_withdrawal.wrong_password", request=request)
+            return Response({"error": {"code": "password_invalid", "detail": "That password is not right."}}, status=403)
+        refused = second_factor_error(request.user, otp)
+        if refused is not None:
+            refused.status_code = 429 if refused.status_code == 429 else 403
+            return refused
+        try:
+            w, created = platform_withdrawals.request_withdrawal(user=request.user, request=request, **d)
+        except monime.MonimeError:
+            return Response({"error": {"code": "provider_unavailable", "detail": "Monime could not be reached."}}, status=502)
+        return Response(PlatformWithdrawalSerializer(w).data, status=201 if created else 200)
+
+
+class PlatformAdminSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "email", "full_name", "platform_role", "is_active"]
+        read_only_fields = ["id", "email", "full_name"]
+
+
+class PlatformAdminViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Who on the platform team may do what. Only a super administrator can change it, and never their own role."""
+    queryset = User.objects.filter(is_platform_admin=True, tenant__isnull=True).order_by("email")
+    serializer_class = PlatformAdminSerializer
+    permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def update(self, request, *a, **k):
+        if request.user.platform_role != "super":
+            raise PermissionDenied("Only a super administrator can change roles.")
+        target = self.get_object()
+        if target.pk == request.user.pk:
+            raise ValidationError({"detail": "You cannot change your own role."})
+        before = target.platform_role
+        resp = super().update(request, *a, **k)
+        log_action("platform.role_changed", request=request, resource=target, previous={"role": before}, new={"role": request.data.get("platform_role")})
+        return resp

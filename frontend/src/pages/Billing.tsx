@@ -4,6 +4,40 @@ import { useEffect, useState } from "react";
 import { Badge, Button, ErrorNote, PageHeader, Skeleton, Stat, StatStrip, Table, useData } from "../components/ui";
 import { download, post, type Row } from "../lib/api";
 
+function ChangePlan({ onDone }: { onDone: () => void }) {
+  const { data, reload } = useData<Row>("hotel/billing/plans/");
+  const [msg, setMsg] = useState("");
+  if (!data) return null;
+  const go = async (plan: Row) => {
+    setMsg("");
+    try {
+      const r = await post("hotel/billing/plans/", { plan: plan.id, confirm: true });
+      setMsg(r.direction === "downgrade" ? `You will move to ${plan.name} on ${r.takes_effect}.` : r.invoice ? "An invoice for the difference has been added above. The new plan starts when it is paid." : `You are now on ${plan.name}.`);
+      reload(); onDone();
+    } catch (e: any) { setMsg(e.message ?? "Could not change the plan."); }
+  };
+  return (
+    <section className="space-y-3">
+      <h2 className="font-semibold">Change plan</h2>
+      {data.scheduled && <p className="text-sm text-slate-600">You are moving to {data.scheduled} when this period ends.</p>}
+      <div className="grid gap-4 md:grid-cols-3">
+        {(data.plans as Row[]).map((p) => (
+          <div key={p.id} className="card flex flex-col gap-2 !p-4 text-sm">
+            <p className="font-semibold">{p.name}{p.current && " (yours)"}</p>
+            <p>{p.currency} {Number(p.price).toLocaleString()} {p.interval}</p>
+            <p className="text-slate-500">{p.max_rooms ?? "Any number of"} rooms · {p.max_branches ?? "any number of"} branches · {p.max_staff ?? "any number of"} staff</p>
+            {p.quote?.direction === "upgrade" && <p>Pay {p.currency} {Number(p.quote.amount).toLocaleString()} now for the {p.quote.days_left} days left.</p>}
+            {p.quote?.direction === "downgrade" && <p>{p.quote.blockers?.length ? `Not yet: ${p.quote.blockers.join("; ")}.` : `Starts at renewal on ${p.quote.takes_effect}.`}</p>}
+            {p.quote?.unavailable && <p className="text-slate-500">{p.quote.unavailable}</p>}
+            {!p.current && p.quote && !p.quote.unavailable && !p.quote.blockers?.length && <Button className="mt-auto" onClick={() => go(p)}>{p.quote.direction === "upgrade" ? "Upgrade" : "Move down"}</Button>}
+          </div>
+        ))}
+      </div>
+      {msg && <p role="status" className="text-sm">{msg}</p>}
+    </section>
+  );
+}
+
 export function HotelBilling() {
   const { data, error, reload } = useData<Row>("hotel/billing/");
   const [note, setNote] = useState("");
@@ -61,6 +95,7 @@ export function HotelBilling() {
             { key: "pdf", title: "", render: (r) => <span className="flex gap-2">{r.status === "sent" && data.can_pay_online && <Button onClick={() => pay(r.id)}>Pay now</Button>}<Button variant="secondary" onClick={() => download(`hotel/billing/invoices/${r.id}/pdf/`, `${r.number}.pdf`)}><Download className="size-4" aria-hidden="true" /> PDF</Button></span> }]} />
         {data.pay_to && <p className="text-sm text-slate-500">To pay an invoice, contact {data.pay_to} and quote the invoice number.</p>}
       </section>
+      {!data.locked && <ChangePlan onDone={reload} />}
     </div>
   );
 }

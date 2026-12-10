@@ -204,6 +204,14 @@ class MonimeWebhookView(APIView):
             else:
                 return Response({"error": "unknown session"}, status=404)  # may arrive before we saved it: retry
         if name.startswith("payout."):
+            from apps.tenants import platform_withdrawals
+            from apps.tenants.models import PlatformWithdrawal
+            pw = PlatformWithdrawal.objects.filter(provider_payout_id=object_id).first()
+            if pw:
+                try:
+                    platform_withdrawals.sync(pw)
+                except monime.MonimeError:
+                    return Response({"error": "verification unavailable"}, status=503)
             payout = RefundPayout.objects.select_related("tenant").filter(provider_payout_id=object_id).first()
             if payout:  # other payouts in the same Monime space are not ours to track
                 try:

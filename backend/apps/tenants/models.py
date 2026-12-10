@@ -205,6 +205,7 @@ class Subscription(BaseModel):
     pending_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a price rise they were told of
     pending_from = models.DateField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
+    next_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")  # a downgrade waiting for renewal
     notes = models.CharField(max_length=300, blank=True)
 
     @property
@@ -247,6 +248,7 @@ class BillingInvoice(BaseModel):
     payment_method = models.CharField(max_length=30, blank=True)
     payment_reference = models.CharField(max_length=100, blank=True)
     notes = models.CharField(max_length=300, blank=True)
+    upgrade_to = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")  # applied once this is paid
 
     class Meta:
         ordering = ["-sequence"]
@@ -309,6 +311,41 @@ class BillingPayment(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class PlatformWithdrawal(BaseModel):
+    """Money the platform took out of its own subscription-revenue account. Never deleted, never a hotel's money."""
+
+    class Status(models.TextChoices):
+        SENDING = "sending"
+        PROCESSING = "processing"
+        COMPLETED = "completed"
+        FAILED = "failed"
+
+    OPEN = ("sending", "processing")
+    number = models.CharField(max_length=20, unique=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="SLE")
+    provider_id = models.CharField(max_length=10)
+    phone = models.CharField(max_length=20)
+    financial_account_id = models.CharField(max_length=100)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.SENDING)
+    requested_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL, related_name="+")
+    idempotency_key = models.CharField(max_length=64, unique=True)
+    sent_at = models.DateTimeField()
+    completed_at = models.DateTimeField(null=True, blank=True)
+    provider_payout_id = models.CharField(max_length=100, blank=True, db_index=True)
+    failure_code = models.CharField(max_length=60, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="platform_withdrawal_gt_0"),
+            models.UniqueConstraint(fields=["currency"], name="one_open_platform_withdrawal", condition=models.Q(status__in=["sending", "processing"])),
+        ]
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("Withdrawal records are kept.")
 
 
 class CompanyStatusHistory(BaseModel):

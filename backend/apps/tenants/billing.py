@@ -134,6 +134,10 @@ def mark_paid(inv, *, method="", reference=""):
         if not _other_overdue(sub, exclude=inv):
             sub.status = Subscription.Status.ACTIVE
             sub.save(update_fields=["status", "updated_at"])
+    if sub and inv.upgrade_to_id:
+        apply_plan_change(sub, inv.upgrade_to, kind="upgraded")
+        inv.upgrade_to = None
+        inv.save(update_fields=["upgrade_to", "updated_at"])
     if sub and sub.status == Subscription.Status.EXPIRED:
         sub.status = Subscription.Status.ACTIVE
         sub.save(update_fields=["status", "updated_at"])
@@ -346,12 +350,78 @@ def sync_payment(bp):
 
 
 def reconcile_payments():
+    from . import platform_withdrawals
+    from .models import PlatformWithdrawal
+    for w in PlatformWithdrawal.objects.filter(status__in=PlatformWithdrawal.OPEN):
+        try:
+            platform_withdrawals.sync(w)
+        except Exception:  # noqa: BLE001
+            log.warning("Could not check platform withdrawal %s", w.number)
     since = timezone.now() - timedelta(days=3)
     for bp in BillingPayment.objects.filter(status="pending", created_at__gte=since).exclude(provider_session_id=""):
         try:
             sync_payment(bp)
         except Exception:  # noqa: BLE001
             log.warning("Could not check subscription payment %s", bp.reference)
+
+
+def apply_plan_change(sub, plan, *, kind):
+    old = sub.plan
+    sub.plan, sub.agreed_price, sub.next_plan, sub.pending_price, sub.pending_from = plan, plan.price, None, None, None
+    sub.save()
+    record(sub.tenant, kind, from_plan=old.name, to_plan=plan.name)
+    log_action(f"subscription.{kind}", tenant=sub.tenant, resource=sub, previous={"plan": old.code}, new={"plan": plan.code})
+
+
+def monthly(plan, price=None):
+    return (plan.price if price is None else price) / MONTHS[plan.interval]
+
+
+def plan_change_quote(sub, plan, today=None):
+    """What switching to `plan` would do now: upgrade (pay the difference for the days left) or downgrade (at renewal)."""
+    today = today or timezone.localdate()
+    if plan.pk == sub.plan_id:
+        raise ValidationError({"plan": "You are already on this plan."})
+    sellable(plan)
+    if plan.currency != sub.plan.currency or plan.interval != sub.plan.interval:
+        raise ValidationError({"plan": "This plan bills in a different currency or interval. Ask the platform to move you at renewal."})
+    now_price, up = sub.price, plan.price > sub.price
+    quote = {"direction": "upgrade" if up else "downgrade", "currency": plan.currency, "new_price": plan.price, "current_price": now_price}
+    if up:
+        total = max((sub.period_end - sub.period_start).days, 1)
+        left = 0 if sub.status == Subscription.Status.TRIALING else max((sub.period_end - today).days, 0)
+        quote.update(days_left=left, period_days=total, amount=((plan.price - now_price) * left / total).quantize(Decimal("0.01")))
+    else:
+        used, over = usage(sub.tenant), []
+        for k in ("rooms", "branches", "staff"):
+            cap = getattr(plan, f"max_{k}")
+            if cap is not None and used[k] > cap:
+                over.append(f"{used[k]} {LABELS[k]} in use, {cap} allowed")
+        quote.update(blockers=over, takes_effect=str(sub.period_end), features_lost=sorted(set(sub.plan.features or []) - set(plan.features or [])))
+    return quote
+
+
+@transaction.atomic
+def change_plan(sub, plan, *, user=None):
+    """Upgrade: an invoice for the prorated difference, and the new plan starts once it is paid. Downgrade: checked against
+    what the hotel uses today, then started at renewal. Nothing is ever deleted."""
+    quote = plan_change_quote(sub, plan)
+    if quote["direction"] == "downgrade":
+        if quote["blockers"]:
+            raise ValidationError({"plan": "You cannot move down yet: " + "; ".join(quote["blockers"]) + ". Reduce them first; nothing is deleted for you."})
+        sub.next_plan = plan
+        sub.save(update_fields=["next_plan", "updated_at"])
+        record(sub.tenant, "downgrade_scheduled", from_plan=sub.plan.name, to_plan=plan.name, note=f"from {sub.period_end}", by=user)
+        return {**quote, "invoice": None}
+    if quote["amount"] <= 0:  # a trial, or the last day: nothing to pay, so it starts now
+        apply_plan_change(sub, plan, kind="upgraded")
+        return {**quote, "invoice": None}
+    inv = raise_invoice(tenant=sub.tenant, subscription=sub, amount=quote["amount"], description=f"Upgrade to {plan.name} for the rest of this period",
+                        period=(timezone.localdate(), sub.period_end))
+    inv.upgrade_to, inv.status = plan, BillingInvoice.Status.SENT
+    inv.save(update_fields=["upgrade_to", "status", "updated_at"])
+    record(sub.tenant, "upgrade_invoiced", from_plan=sub.plan.name, to_plan=plan.name, by=user)
+    return {**quote, "invoice": str(inv.pk)}
 
 
 def run_cycle(today=None):
@@ -366,6 +436,8 @@ def run_cycle(today=None):
                 sub.status = S.CANCELLED
                 sub.save(update_fields=["status", "updated_at"])
                 continue
+            if sub.next_plan_id:  # a downgrade starts with the new period
+                apply_plan_change(sub, sub.next_plan, kind="downgraded")
             start = sub.period_end
             end = add_months(start, MONTHS[sub.plan.interval])
             if sub.pending_price is not None and sub.pending_from and sub.pending_from <= start:

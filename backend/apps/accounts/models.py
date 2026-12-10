@@ -75,6 +75,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     verified_phone = models.CharField(max_length=16, blank=True)  # the number a texted code confirmed
 
     is_platform_admin = models.BooleanField(default=False)
+    # what a platform staff member may do: super (everything), admin (not money out), finance (billing and money), support (read only)
+    platform_role = models.CharField(max_length=10, default="super", choices=[("super", "Super administrator"), ("admin", "Platform administrator"), ("finance", "Finance administrator"), ("support", "Support administrator")])
     is_customer = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)  # Django admin access only
