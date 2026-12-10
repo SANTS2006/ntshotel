@@ -8,8 +8,8 @@ class TenantSerializer(serializers.ModelSerializer):
         model = Tenant
         fields = ["id", "name", "slug", "category", "description", "logo", "primary_color", "secondary_color",
                   "country", "city", "address", "currency", "timezone", "contact_email", "contact_phone",
-                  "whatsapp_number", "status", "settings", "created_at"]
-        read_only_fields = ["id", "slug", "status", "created_at"]  # slug/status change via dedicated actions
+                  "whatsapp_number", "status", "settings", "created_at", "deleted_at"]
+        read_only_fields = ["id", "slug", "status", "created_at", "deleted_at"]  # slug/status change via dedicated actions
 
 
 class TenantOnboardSerializer(TenantSerializer):
@@ -21,7 +21,7 @@ class TenantOnboardSerializer(TenantSerializer):
 
     class Meta(TenantSerializer.Meta):
         fields = TenantSerializer.Meta.fields + ["admin_name", "admin_email", "admin_phone", "plan"]
-        read_only_fields = ["id", "status", "created_at"]
+        read_only_fields = ["id", "status", "created_at", "deleted_at"]
 
 
 class PublicTenantSerializer(serializers.ModelSerializer):

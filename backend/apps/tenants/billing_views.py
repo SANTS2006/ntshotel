@@ -227,7 +227,6 @@ class SubscriptionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
         sub.cancel_at_period_end = False
         if sub.status in (Subscription.Status.CANCELLED, Subscription.Status.SUSPENDED, Subscription.Status.PAST_DUE):
             sub.status = Subscription.Status.ACTIVE
-            Tenant.objects.filter(pk=sub.tenant_id, status=Tenant.Status.SUSPENDED).update(status=Tenant.Status.ACTIVE)
         sub.save()
         return Response(self.get_serializer(sub).data)
 

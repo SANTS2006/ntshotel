@@ -256,6 +256,7 @@ class MeView(APIView):
             "is_platform_admin": u.is_platform_admin,
             "must_change_password": u.must_change_password,
             "two_step_required": u.two_step_required,
+            "tenant_status": u.tenant.status if u.tenant_id else None,
             "billing_locked": bool(u.tenant_id and getattr(getattr(u.tenant, "subscription", None), "locked", False)),
         })
 

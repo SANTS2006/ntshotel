@@ -92,7 +92,7 @@ doc(customer.ResendCodeView, "post", DETAIL, obj("ResendCodeInput", tenant=s.Slu
 # ------------------------------------------------------------------ platform and hotel
 tv = tenants.TenantViewSet
 doc(tv, "create", tenant_serializers.TenantSerializer, tenant_serializers.TenantOnboardSerializer, status=201)
-for name in ("activate", "deactivate", "suspend"):
+for name in ("activate", "deactivate"):
     doc(tv, name, tenant_serializers.TenantSerializer)
 doc(tenants.PublicTenantView, "get", tenant_serializers.PublicTenantSerializer)
 POLICY = obj("CancellationPolicy", free_days=s.IntegerField(), fee_percent=money(), no_show_fee_percent=money())

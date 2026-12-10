@@ -1,4 +1,5 @@
 /** A hotel's public website: the frame around every page, and the pages beside the home page. */
+import { Unavailable } from "./Unavailable";
 import { Menu as MenuIcon, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from "react-router-dom";
@@ -54,6 +55,7 @@ export function HotelShell() {
 
   if (!hotel.data) return hotel.error ? <div className="p-6"><ErrorNote message="This hotel was not found." /></div> : <Spinner />;
   const h = hotel.data;
+  if (h.unavailable) return <Unavailable kind={h.unavailable} name={h.name} email={h.contact_email} phone={h.contact_phone} />;
   const guest = !!me && me.tenant === slug && !me.role;
   const base = `/hotels/${slug}`;
   const tab = ({ isActive }: { isActive: boolean }) =>

@@ -73,6 +73,8 @@ def feature_blocked(user, view):
     """The message to show when the view belongs to a feature the hotel's plan does not include, else None."""
     if user.is_platform_admin or not user.tenant_id:
         return None
+    if not user.tenant.is_operational:
+        return "This hotel is unavailable."
     sub = getattr(user.tenant, "subscription", None)
     if sub and sub.locked and not getattr(view, "billing_portal", False):
         return "This hotel's service is paused until its subscription is paid. Your administrator can pay on the billing page."

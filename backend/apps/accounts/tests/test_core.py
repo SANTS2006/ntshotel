@@ -144,8 +144,8 @@ def test_rbac_denies_by_default_and_checks_codename():
 def test_public_hotel_only_for_active_tenants(platform_admin):
     t, _ = make_hotel("Pub Inn", "pub-inn", "p@pub.test")
     assert APIClient().get("/api/v1/public/hotels/pub-inn/").status_code == 200
-    assert api(platform_admin).post(f"/api/v1/tenants/{t.id}/suspend/").status_code == 200
-    assert APIClient().get("/api/v1/public/hotels/pub-inn/").status_code == 404
+    assert api(platform_admin).post(f"/api/v1/tenants/{t.id}/suspend/", {"reason": "test"}, format="json").status_code == 200
+    assert APIClient().get("/api/v1/public/hotels/pub-inn/").data["unavailable"] == "suspended"
 
 
 def test_audit_log_is_immutable():

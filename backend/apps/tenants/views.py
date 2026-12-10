@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -21,10 +22,20 @@ from .serializers import (BranchSerializer, DepartmentSerializer, PublicTenantSe
 from .services import onboard_tenant
 
 
+class ReasonInput(serializers.Serializer):
+    reason = serializers.CharField(max_length=300)
+
+
 class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """Platform-admin only: register, inspect, edit, suspend/activate hotels."""
     queryset = Tenant.objects.all().order_by("-created_at")
     permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action == "list":  # deleted hotels have their own list
+            return qs.filter(status=Tenant.Status.DELETED) if self.request.query_params.get("deleted") else qs.exclude(status=Tenant.Status.DELETED)
+        return qs
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_serializer_class(self):
@@ -52,13 +63,10 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
         log_action("tenant.updated", request=self.request, tenant=obj, resource=obj, previous=before, new=serializer.data)
 
     def _set_status(self, request, pk, new_status):
+        from .company import change_status
         tenant = get_object_or_404(Tenant, pk=pk)
-        old = tenant.status
-        tenant.status = new_status
-        tenant.save(update_fields=["status", "updated_at"])
-        log_action(f"tenant.{new_status}", request=request, tenant=tenant, resource=tenant,
-                   previous={"status": old}, new={"status": new_status})
-        return Response(TenantSerializer(tenant).data)
+        reason = str(request.data.get("reason", ""))
+        return Response(TenantSerializer(change_status(tenant, new_status, reason=reason, user=request.user, request=request)).data)
 
     @action(detail=True, methods=["post"], url_path="payment-account")
     def payment_account(self, request, pk=None):
@@ -83,6 +91,7 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
                    previous=before, new=after)
         return Response(TenantSerializer(tenant).data)
 
+    @extend_schema(request=ReasonInput, responses=TenantSerializer)
     @action(detail=True, methods=["post"])
     def suspend(self, request, pk=None):
         return self._set_status(request, pk, Tenant.Status.SUSPENDED)
@@ -95,6 +104,30 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
     def deactivate(self, request, pk=None):
         return self._set_status(request, pk, Tenant.Status.DEACTIVATED)
 
+    @extend_schema(request=ReasonInput, responses=TenantSerializer)
+    @action(detail=True, methods=["post"], url_path="delete")
+    def soft_delete(self, request, pk=None):
+        """Remove a hotel from use. Its data and money records stay, and it can be restored."""
+        return self._set_status(request, pk, Tenant.Status.DELETED)
+
+    @action(detail=True, methods=["post"])
+    def restore(self, request, pk=None):
+        if get_object_or_404(Tenant, pk=pk).status != Tenant.Status.DELETED:
+            return Response({"error": {"code": "invalid", "detail": "Only a deleted hotel can be restored."}}, status=400)
+        return self._set_status(request, pk, Tenant.Status.ACTIVE)
+
+    @action(detail=True, methods=["get"])
+    def history(self, request, pk=None):
+        rows = get_object_or_404(Tenant, pk=pk).status_history.select_related("by")
+        return Response([{"from": r.from_status, "to": r.to_status, "reason": r.reason, "by": r.by.email if r.by else "", "at": r.created_at} for r in rows])
+
+
+class DeletedTenantViewSet(TenantViewSet):
+    """The deleted hotels, for restoring."""
+
+    def get_queryset(self):
+        return Tenant.objects.filter(status=Tenant.Status.DELETED).order_by("-deleted_at")
+
 
 class PublicTenantView(APIView):
     """Public hotel profile by slug; tenant is resolved server-side from the URL, active tenants only."""
@@ -102,7 +135,13 @@ class PublicTenantView(APIView):
     authentication_classes = []
 
     def get(self, request, slug):
-        tenant = get_object_or_404(Tenant, slug=slug, status=Tenant.Status.ACTIVE)
+        tenant = get_object_or_404(Tenant, slug=slug)
+        if tenant.status != Tenant.Status.ACTIVE:
+            # a visitor is told only that it is unavailable: no reason, no money, no other detail
+            gone = tenant.status == Tenant.Status.DELETED
+            return Response({"slug": tenant.slug, "unavailable": "deleted" if gone else "suspended",
+                             "name": "" if gone else tenant.name, "contact_email": "" if gone else tenant.contact_email,
+                             "contact_phone": "" if gone else tenant.contact_phone}, status=200)
         return Response(PublicTenantSerializer(tenant, context={"request": request}).data)
 
 

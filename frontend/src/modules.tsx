@@ -388,10 +388,16 @@ export const RESOURCES: Resource[] = [
         f("payouts_enabled", { type: "checkbox", label: "Hotel may send refunds from it" }),
         f("withdrawals_enabled", { type: "checkbox", label: "Hotel owner may withdraw from it" }),
       ] },
-      { label: "Suspend", path: "suspend/", danger: true, show: (r) => r.status === "active" },
+      { label: "Suspend", path: "suspend/", danger: true, show: (r) => r.status === "active", fields: [req("reason", { help: "Kept privately. Visitors are never told why." })] },
       { label: "Activate", path: "activate/", show: (r) => r.status !== "active" },
-      { label: "Deactivate", path: "deactivate/", danger: true, show: (r) => r.status !== "deactivated" },
+      { label: "Delete", path: "delete/", danger: true, fields: [req("reason", { help: "The hotel is closed to everyone and removed from this list. Its records are kept and it can be restored." })] },
+      { label: "History", path: "history/", download: (r) => `${r.slug}-status-history.json` },
     ],
+  }),
+  resource({
+    slug: "deleted-hotels", title: "Deleted hotels", group: "Platform", endpoint: "platform/deleted-hotels/", perms: ["platform"],
+    columns: cols("name slug city deleted_at") .map((c) => c.key === "deleted_at" ? { key: "deleted_at", title: "Deleted" } : c),
+    actions: [{ label: "Restore", path: "restore/" }],
   }),
   resource({
     slug: "plans", title: "Pricing plans", group: "Platform", endpoint: "platform/plans/", perms: ["platform"],

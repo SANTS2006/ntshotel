@@ -32,6 +32,7 @@ class Tenant(BaseModel):
         ACTIVE = "active"
         SUSPENDED = "suspended"
         DEACTIVATED = "deactivated"
+        DELETED = "deleted"  # removed from use, kept for restoring and for its money records
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=63, unique=True)
@@ -49,6 +50,9 @@ class Tenant(BaseModel):
     contact_phone = models.CharField(max_length=30, blank=True)
     whatsapp_number = models.CharField(max_length=30, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    status_reason = models.CharField(max_length=300, blank=True)  # private: never shown to the public
+    status_changed_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
     # Feature switches / config (restaurant on/off, housekeeping inspection required, ...)
     settings = models.JSONField(default=dict, blank=True)
 
@@ -302,6 +306,18 @@ class BillingPayment(BaseModel):
     currency = models.CharField(max_length=3)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
     checkout_url = models.URLField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class CompanyStatusHistory(BaseModel):
+    """Every suspension, activation, deletion and restoration of a hotel, with who and why. Never edited."""
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="status_history")
+    from_status = models.CharField(max_length=12)
+    to_status = models.CharField(max_length=12)
+    reason = models.CharField(max_length=300)
+    by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")
 
     class Meta:
         ordering = ["-created_at"]
