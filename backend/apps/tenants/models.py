@@ -161,16 +161,21 @@ class Plan(BaseModel):
     price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     currency = models.CharField(max_length=3, default="SLE", validators=[validate_currency])
     interval = models.CharField(max_length=10, choices=Interval.choices, default=Interval.MONTHLY)
-    trial_days = models.PositiveIntegerField(default=0)
+    trial_days = models.PositiveIntegerField(default=14)  # 0 means no free trial
     # empty means unlimited
     max_rooms = models.PositiveIntegerField(null=True, blank=True)
     max_branches = models.PositiveIntegerField(null=True, blank=True)
     max_staff = models.PositiveIntegerField(null=True, blank=True)
     features = models.JSONField(default=list, blank=True)  # codes from FEATURES
     is_active = models.BooleanField(default=True)
+    archived_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["price", "name"]
+
+    @property
+    def status(self):
+        return "archived" if self.archived_at else "active" if self.is_active else "inactive"
 
     def __str__(self):
         return self.name
@@ -182,6 +187,7 @@ class Subscription(BaseModel):
         ACTIVE = "active"
         PAST_DUE = "past_due"
         SUSPENDED = "suspended"
+        EXPIRED = "expired"  # the free trial ended unpaid
         CANCELLED = "cancelled"
 
     tenant = models.OneToOneField(Tenant, on_delete=models.CASCADE, related_name="subscription")
@@ -191,12 +197,24 @@ class Subscription(BaseModel):
     period_end = models.DateField()  # the plan is paid for up to here; the next invoice is raised after it
     trial_ends_at = models.DateField(null=True, blank=True)
     price_override = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a negotiated price
+    agreed_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # the plan's price when they joined
+    pending_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a price rise they were told of
+    pending_from = models.DateField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
     notes = models.CharField(max_length=300, blank=True)
 
     @property
     def price(self):
-        return self.plan.price if self.price_override is None else self.price_override
+        """What this hotel pays: a negotiated price, else the price agreed when it joined, else the plan's."""
+        for value in (self.price_override, self.agreed_price):
+            if value is not None:
+                return value
+        return self.plan.price
+
+    @property
+    def locked(self):
+        """Unpaid: the hotel is closed to everyone but its administrator, who can still reach billing."""
+        return self.status in (self.Status.SUSPENDED, self.Status.EXPIRED)
 
 
 class BillingInvoice(BaseModel):
@@ -228,3 +246,62 @@ class BillingInvoice(BaseModel):
 
     class Meta:
         ordering = ["-sequence"]
+
+
+class PlanPriceChange(BaseModel):
+    """Every price a plan has had. Rows are never edited or deleted."""
+    plan = models.ForeignKey(Plan, on_delete=models.CASCADE, related_name="price_changes")
+    old_price = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    new_price = models.DecimalField(max_digits=12, decimal_places=2)
+    old_currency = models.CharField(max_length=3, blank=True)
+    new_currency = models.CharField(max_length=3)
+    interval = models.CharField(max_length=10)
+    effective_date = models.DateField()
+    applied = models.BooleanField(default=False)  # a future-dated change waits until its date
+    apply_to_existing = models.BooleanField(default=False)
+    reason = models.CharField(max_length=300)
+    changed_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class SubscriptionEvent(BaseModel):
+    """What happened to a hotel's subscription: plan changes, migrations, price notices."""
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="subscription_events")
+    kind = models.CharField(max_length=30)
+    from_plan = models.CharField(max_length=100, blank=True)
+    to_plan = models.CharField(max_length=100, blank=True)
+    note = models.CharField(max_length=300, blank=True)
+    by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class TrialClaim(BaseModel):
+    """An email address that has had a free trial. A second hotel with the same address does not get another."""
+    email = models.EmailField(unique=True)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="+")
+
+
+class BillingPayment(BaseModel):
+    """An attempt to pay a platform invoice through the platform's own Monime account. Only Monime's own
+    answer, fetched by us, makes it succeeded."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        SUCCEEDED = "succeeded"
+        FAILED = "failed"
+
+    invoice = models.ForeignKey(BillingInvoice, on_delete=models.PROTECT, related_name="payments")
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="+")
+    reference = models.CharField(max_length=40, unique=True)
+    provider_session_id = models.CharField(max_length=100, blank=True, db_index=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]

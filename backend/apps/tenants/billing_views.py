@@ -14,12 +14,19 @@ from rest_framework.views import APIView
 from apps.core.api import PERMS, valid
 from apps.core.permissions import IsPlatformAdmin, PasswordChangeNotPending
 
+from apps.payments import monime
+
 from . import billing
-from .models import FEATURES, BillingInvoice, Plan, Subscription, Tenant, validate_currency
+from django.utils import timezone
+
+from apps.audit_logs.service import log_action
+
+from .models import FEATURES, BillingInvoice, BillingPayment, Plan, PlanPriceChange, Subscription, SubscriptionEvent, Tenant, validate_currency
 
 
 class PlanSerializer(serializers.ModelSerializer):
     hotels = serializers.SerializerMethodField()
+    status = serializers.CharField(read_only=True)
 
     def get_hotels(self, obj) -> int:
         return obj.subscriptions.count()
@@ -40,8 +47,44 @@ class PlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan
         fields = ["id", "name", "code", "description", "price", "currency", "interval", "trial_days", "max_rooms", "max_branches",
-                  "max_staff", "features", "is_active", "hotels"]
-        read_only_fields = ["id", "hotels"]
+                  "max_staff", "features", "is_active", "status", "hotels"]
+        read_only_fields = ["id", "hotels", "status"]
+
+    def validate(self, attrs):
+        # a price is changed through change-price, which keeps the history and protects hotels already on the plan
+        if self.instance and any(k in attrs and attrs[k] != getattr(self.instance, k) for k in ("price", "currency", "interval")):
+            raise serializers.ValidationError({"price": "Use Change price to change the price, currency or billing interval."})
+        for key in ("price",):
+            if key in attrs and attrs[key] < 0:
+                raise serializers.ValidationError({key: "A price cannot be negative."})
+        return attrs
+
+    def create(self, validated_data):
+        plan = super().create(validated_data)
+        PlanPriceChange.objects.create(plan=plan, old_price=None, new_price=plan.price, new_currency=plan.currency, interval=plan.interval,
+                                       effective_date=timezone.localdate(), applied=True, reason="Plan created")
+        log_action("plan.created", user=self.context["request"].user, resource=plan, new={"code": plan.code, "price": str(plan.price)})
+        return plan
+
+    def update(self, instance, validated_data):
+        before = {k: str(getattr(instance, k)) for k in validated_data}
+        plan = super().update(instance, validated_data)
+        log_action("plan.updated", user=self.context["request"].user, resource=plan, previous=before, new={k: str(v) for k, v in validated_data.items()})
+        return plan
+
+
+class PriceInput(serializers.Serializer):
+    price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0)
+    currency = serializers.CharField(max_length=3, required=False, validators=[validate_currency])
+    reason = serializers.CharField(max_length=300)
+    effective_date = serializers.DateField(required=False)
+    apply_to_existing = serializers.BooleanField(default=False)
+    confirm = serializers.BooleanField(default=False)
+
+
+class MigrateInput(serializers.Serializer):
+    to_plan = serializers.PrimaryKeyRelatedField(queryset=Plan.objects.all())
+    confirm = serializers.BooleanField(default=False)
 
 
 class PlanViewSet(viewsets.ModelViewSet):
@@ -49,11 +92,83 @@ class PlanViewSet(viewsets.ModelViewSet):
     serializer_class = PlanSerializer
     permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        return qs if self.request.query_params.get("archived") else qs.filter(archived_at__isnull=True) if self.action == "list" else qs
+
     def destroy(self, request, *a, **k):
         plan = self.get_object()
         if plan.subscriptions.exists():
-            raise ValidationError({"detail": "Hotels are on this plan. Switch them to another plan, or mark it not active instead."})
+            raise ValidationError({"detail": "This plan has been used by hotels, so it is kept for their history. Archive it instead."})
+        log_action("plan.deleted", user=request.user, new={"code": plan.code, "name": plan.name})
         return super().destroy(request, *a, **k)
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def impact(self, request, pk=None):
+        """What deleting or retiring this plan would touch, to show before asking for confirmation."""
+        plan = self.get_object()
+        return Response({"name": plan.name, "code": plan.code, **billing.impact(plan)})
+
+    @extend_schema(request=PriceInput, responses=PlanSerializer)
+    @action(detail=True, methods=["post"], url_path="change-price")
+    def change_price(self, request, pk=None):
+        d = valid(request, PriceInput)
+        plan = self.get_object()
+        billing.change_price(plan, price=d["price"], currency=d.get("currency"), reason=d["reason"], user=request.user,
+                             effective=d.get("effective_date"), apply_to_existing=d["apply_to_existing"], confirm=d["confirm"])
+        plan.refresh_from_db()
+        return Response(PlanSerializer(plan).data)
+
+    @extend_schema(request=None, responses=dict)
+    @action(detail=True, methods=["get"], url_path="price-history")
+    def price_history(self, request, pk=None):
+        rows = self.get_object().price_changes.select_related("changed_by")
+        return Response([{"old_price": r.old_price, "new_price": r.new_price, "old_currency": r.old_currency, "new_currency": r.new_currency,
+                          "interval": r.interval, "effective_date": r.effective_date, "applied": r.applied, "applies_to_existing_hotels": r.apply_to_existing,
+                          "reason": r.reason, "changed_by": r.changed_by.email if r.changed_by else "", "changed_at": r.created_at} for r in rows])
+
+    @extend_schema(request=None, responses=PlanSerializer)
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        plan = self.get_object()
+        plan.is_active, plan.archived_at = True, None
+        plan.save(update_fields=["is_active", "archived_at", "updated_at"])
+        log_action("plan.activated", user=request.user, resource=plan)
+        return Response(PlanSerializer(plan).data)
+
+    @extend_schema(request=None, responses=PlanSerializer)
+    @action(detail=True, methods=["post"])
+    def deactivate(self, request, pk=None):
+        plan = self.get_object()
+        billing.retire(plan, archive=False, user=request.user)
+        return Response(PlanSerializer(plan).data)
+
+    @extend_schema(request=None, responses=PlanSerializer)
+    @action(detail=True, methods=["post"])
+    def archive(self, request, pk=None):
+        plan = self.get_object()
+        billing.retire(plan, archive=True, user=request.user)
+        return Response(PlanSerializer(plan).data)
+
+    @extend_schema(request=None, responses=PlanSerializer)
+    @action(detail=True, methods=["post"])
+    def restore(self, request, pk=None):
+        plan = self.get_object()
+        plan.archived_at = None
+        plan.save(update_fields=["archived_at", "updated_at"])
+        log_action("plan.restored", user=request.user, resource=plan)
+        return Response(PlanSerializer(plan).data)
+
+    @extend_schema(request=MigrateInput, responses=dict)
+    @action(detail=True, methods=["post"])
+    def migrate(self, request, pk=None):
+        """Without `confirm`, only shows what would happen. With it, moves every hotel that fits."""
+        d = valid(request, MigrateInput)
+        old, new = self.get_object(), d["to_plan"]
+        if d["confirm"]:
+            return Response(billing.migrate_plan(old, new, user=request.user))
+        return Response({"preview": billing.migration_preview(old, new)})
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
@@ -94,7 +209,7 @@ class SubscriptionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixi
         d = s.validated_data
         if Subscription.objects.filter(tenant=d["tenant"]).exists():
             raise ValidationError({"tenant": "This hotel already has a plan. Change it from the list."})
-        sub = billing.assign_plan(d["tenant"], d["plan"], price_override=d.get("price_override"), notes=d.get("notes", ""))
+        sub = billing.assign_plan(d["tenant"], d["plan"], price_override=d.get("price_override"), notes=d.get("notes", ""), user=request.user)
         return Response(self.get_serializer(sub).data, status=201)
 
     @action(detail=True, methods=["post"])
@@ -236,6 +351,7 @@ class HotelBillingView(APIView):
 
     permission_classes = PERMS
     permission_map = {"*": ("settings.manage",)}
+    billing_portal = True  # open to the hotel's administrator even while the hotel is paused for non-payment
 
     @extend_schema(responses={200: dict})
     def get(self, request):
@@ -247,6 +363,10 @@ class HotelBillingView(APIView):
             "subscription": SubscriptionSerializer(sub).data if sub else None,
             "features": {code: {"label": label, "included": bool(sub is None or code in (sub.plan.features or []))} for code, label in FEATURES.items()},
             "invoices": PlatformBillSerializer(invoices, many=True).data,
+            "locked": bool(sub and sub.locked),
+            "can_pay_online": monime.is_configured(),
+            "payments": [{"reference": p.reference, "invoice": p.invoice.number, "amount": p.amount, "currency": p.currency, "status": p.status, "created_at": p.created_at}
+                         for p in BillingPayment.objects.filter(tenant=tenant).select_related("invoice")[:50]],
             "pay_to": settings.PLATFORM_CONTACT_EMAIL,
         })
 
@@ -254,6 +374,7 @@ class HotelBillingView(APIView):
 class HotelInvoicePdfView(APIView):
     permission_classes = PERMS
     permission_map = {"*": ("settings.manage",)}
+    billing_portal = True
 
     @extend_schema(responses={200: bytes})
     def get(self, request, pk):
@@ -262,3 +383,66 @@ class HotelInvoicePdfView(APIView):
             from django.http import Http404
             raise Http404
         return pdf_response(inv)
+
+
+def _own_invoice(request, pk):
+    inv = BillingInvoice.objects.filter(tenant=request.user.tenant, pk=pk, status="sent").select_related("tenant").first()
+    if not inv:
+        from django.http import Http404
+        raise Http404
+    return inv
+
+
+class HotelInvoicePayView(APIView):
+    """Start paying one of this hotel's own invoices. The money goes to the platform's account, never the hotel's."""
+
+    permission_classes = PERMS
+    permission_map = {"*": ("settings.manage",)}
+    billing_portal = True
+
+    @extend_schema(request=None, responses={201: dict})
+    def post(self, request, pk):
+        inv = _own_invoice(request, pk)
+        back = f"{settings.FRONTEND_URL.rstrip('/')}/app/billing?paid={inv.number}"
+        bp = billing.start_payment(inv, return_url=back)
+        return Response({"checkout_url": bp.checkout_url, "reference": bp.reference}, status=201)
+
+
+class HotelInvoiceVerifyView(APIView):
+    """After coming back from the payment page: ask Monime (not the browser) whether it was paid."""
+
+    permission_classes = PERMS
+    permission_map = {"*": ("settings.manage",)}
+    billing_portal = True
+
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request, pk):
+        inv = BillingInvoice.objects.filter(tenant=request.user.tenant, pk=pk).first()
+        if not inv:
+            from django.http import Http404
+            raise Http404
+        for bp in inv.payments.filter(status="pending"):
+            try:
+                billing.sync_payment(bp)
+            except monime.MonimeError:
+                raise ValidationError({"detail": "Could not check the payment yet. Try again in a moment."})
+        inv.refresh_from_db()
+        return Response({"status": inv.status})
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    hotel = serializers.CharField(source="tenant.name", read_only=True)
+    invoice_number = serializers.CharField(source="invoice.number", read_only=True)
+
+    class Meta:
+        model = BillingPayment
+        fields = ["id", "reference", "hotel", "invoice_number", "amount", "currency", "status", "provider_session_id", "created_at"]
+        read_only_fields = fields
+
+
+class PaymentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Every subscription payment attempt, for the platform's finance view."""
+    queryset = BillingPayment.objects.select_related("tenant", "invoice")
+    serializer_class = PaymentSerializer
+    permission_classes = [IsAuthenticated, PasswordChangeNotPending, IsPlatformAdmin]
+    filterset_fields = ("status", "tenant")

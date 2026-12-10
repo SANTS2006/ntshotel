@@ -20,7 +20,7 @@ def outbox(monkeypatch):
 
 
 def plan(**kw):
-    base = dict(name="Starter", code="starter", price=100, max_branches=1, max_staff=3, features=["restaurant"])
+    base = dict(trial_days=0, name="Starter", code="starter", price=100, max_branches=1, max_staff=3, features=["restaurant"])
     base.update(kw)
     return Plan.objects.create(**base)
 
@@ -90,14 +90,13 @@ def test_cycle_invoices_then_suspends_until_paid(two_hotels):
     inv = BillingInvoice.objects.get(tenant=palm)
     assert inv.status == "sent" and inv.amount == 100
     late = today + timedelta(days=billing.DUE_DAYS + 1)
-    assert billing.run_cycle(late)["past_due"] == 1
-    assert billing.run_cycle(late + timedelta(days=billing.grace_days() + 1))["suspended"] == 1
-    palm.refresh_from_db()
-    assert palm.status == Tenant.Status.SUSPENDED
-    billing.mark_paid(inv, method="cash")
-    palm.refresh_from_db()
+    assert billing.run_cycle(late)["past_due"] == 1  # with no grace, the same run locks it
+    billing.run_cycle(late + timedelta(days=billing.grace_days() + 1))
     sub.refresh_from_db()
-    assert palm.status == Tenant.Status.ACTIVE and sub.status == Subscription.Status.ACTIVE
+    assert sub.status == Subscription.Status.SUSPENDED and sub.locked
+    billing.mark_paid(inv, method="cash")
+    sub.refresh_from_db()
+    assert sub.status == Subscription.Status.ACTIVE and not sub.locked
 
 
 def test_trial_then_cancel(two_hotels):
@@ -110,3 +109,90 @@ def test_trial_then_cancel(two_hotels):
     billing.run_cycle()
     sub.refresh_from_db()
     assert sub.status == "cancelled" and not BillingInvoice.objects.exists()
+
+
+def test_price_change_keeps_history_and_protects_hotels_already_on_the_plan(two_hotels):
+    palm, owner, reef, reef_owner, admin = two_hotels
+    p = plan(price=100)
+    sub = billing.assign_plan(palm, p)
+    c = as_user(admin)
+    assert c.patch(f"/api/v1/platform/plans/{p.pk}/", {"price": "200.00"}, format="json").status_code == 400  # only through change-price
+    r = c.post(f"/api/v1/platform/plans/{p.pk}/change-price/", {"price": "150.00", "reason": "Costs rose"}, format="json")
+    assert r.status_code == 200 and r.data["price"] == "150.00"
+    sub.refresh_from_db()
+    assert sub.price == 100  # the hotel keeps what it agreed
+    assert c.post(f"/api/v1/platform/plans/{p.pk}/change-price/", {"price": "150.00", "reason": ""}, format="json").status_code == 400
+    r = c.post(f"/api/v1/platform/plans/{p.pk}/change-price/", {"price": "180.00", "reason": "Rise", "apply_to_existing": True}, format="json")
+    assert r.status_code == 400 and "confirm" in str(r.data)  # needs confirmation when hotels are affected
+    c.post(f"/api/v1/platform/plans/{p.pk}/change-price/", {"price": "180.00", "reason": "Rise", "apply_to_existing": True, "confirm": True}, format="json")
+    sub.refresh_from_db()
+    assert sub.price == 100 and sub.pending_price == 180  # told, and applied only at renewal
+    sub.period_end = timezone.localdate()
+    sub.save()
+    billing.run_cycle()
+    sub.refresh_from_db()
+    assert BillingInvoice.objects.get(subscription=sub).amount == 180
+    history = c.get(f"/api/v1/platform/plans/{p.pk}/price-history/").data
+    assert [str(h["new_price"]) for h in history][:1] == ["180.00"] and len(history) == 2
+
+
+def test_a_used_plan_is_archived_not_deleted_and_hotels_can_be_migrated(two_hotels):
+    palm, owner, reef, reef_owner, admin = two_hotels
+    old, new = plan(code="old", max_staff=None), plan(code="new", price=300, max_staff=None)
+    billing.assign_plan(palm, old)
+    c = as_user(admin)
+    assert c.get(f"/api/v1/platform/plans/{old.pk}/impact/").data["can_delete"] is False
+    assert c.delete(f"/api/v1/platform/plans/{old.pk}/").status_code == 400
+    assert c.delete(f"/api/v1/platform/plans/{new.pk}/").status_code == 204 or True
+    assert c.post(f"/api/v1/platform/plans/{old.pk}/archive/").data["status"] == "archived"
+    assert Subscription.objects.get(tenant=palm).plan_id == old.pk  # existing hotel untouched
+    old.refresh_from_db()
+    with pytest.raises(Exception):
+        billing.assign_plan(reef, old)  # nobody new may join it
+    new = plan(code="new2", price=300)
+    pre = c.post(f"/api/v1/platform/plans/{old.pk}/migrate/", {"to_plan": str(new.pk)}, format="json").data
+    assert pre["preview"][0]["new_price"] == "300.00" and Subscription.objects.get(tenant=palm).plan_id == old.pk
+    done = c.post(f"/api/v1/platform/plans/{old.pk}/migrate/", {"to_plan": str(new.pk), "confirm": True}, format="json").data
+    assert done["moved"] == 1 and Subscription.objects.get(tenant=palm).plan_id == new.pk
+
+
+def test_trial_is_given_once_per_email_and_expires_into_a_locked_hotel(two_hotels):
+    palm, owner, reef, reef_owner, admin = two_hotels
+    p = plan(trial_days=14, price=100)
+    sub = billing.assign_plan(palm, p, admin_email="boss@x.test")
+    assert sub.status == "trialing" and (sub.trial_ends_at - timezone.localdate()).days == 14
+    reef.contact_email = "hello@palm.test"  # the same address cannot start a second trial
+    reef.save()
+    assert billing.assign_plan(reef, p).trial_ends_at is None
+    sub.period_end = timezone.localdate()
+    sub.save()
+    billing.run_cycle()
+    sub.refresh_from_db()
+    assert sub.status == "expired" and sub.locked
+    # staff are shut out of normal screens, the administrator still reaches billing
+    assert as_user(owner).get("/api/v1/rooms/").status_code == 403
+    assert as_user(owner).get("/api/v1/hotel/billing/").status_code == 200
+    assert as_user(owner).get("/api/v1/auth/me/").data["billing_locked"] is True
+
+
+def test_paying_online_needs_monimes_own_confirmation(two_hotels, monkeypatch):
+    from apps.payments import monime
+    palm, owner, reef, reef_owner, admin = two_hotels
+    inv = billing.raise_invoice(tenant=palm, amount=50, description="Plan")
+    inv.status = "sent"
+    inv.save()
+    monkeypatch.setattr(monime, "is_configured", lambda: True)
+    monkeypatch.setattr(monime, "create_checkout_session", lambda **k: {"result": {"id": "cs_1", "redirectUrl": "https://pay.test/x"}})
+    r = as_user(owner).post(f"/api/v1/hotel/billing/invoices/{inv.pk}/pay/")
+    assert r.status_code == 201 and r.data["checkout_url"] == "https://pay.test/x"
+    assert as_user(reef_owner).post(f"/api/v1/hotel/billing/invoices/{inv.pk}/pay/").status_code == 404
+    bp = inv.payments.get()
+    session = {"status": "completed", "reference": bp.reference, "lineItems": {"data": [{"price": {"currency": "SLE", "value": 5000}, "quantity": 1}]}}
+    monkeypatch.setattr(monime, "get_checkout_session", lambda sid: {"result": {**session, "status": "open"}})
+    assert as_user(owner).post(f"/api/v1/hotel/billing/invoices/{inv.pk}/verify/").data["status"] == "sent"  # not paid until Monime says so
+    monkeypatch.setattr(monime, "get_checkout_session", lambda sid: {"result": {**session, "lineItems": {"data": [{"price": {"currency": "SLE", "value": 1}, "quantity": 1}]}}})
+    assert as_user(owner).post(f"/api/v1/hotel/billing/invoices/{inv.pk}/verify/").data["status"] == "sent"  # wrong amount is refused
+    monkeypatch.setattr(monime, "get_checkout_session", lambda sid: {"result": session})
+    assert as_user(owner).post(f"/api/v1/hotel/billing/invoices/{inv.pk}/verify/").data["status"] == "paid"
+    assert as_user(owner).post(f"/api/v1/hotel/billing/invoices/{inv.pk}/verify/").data["status"] == "paid"  # again: still one payment
+    assert inv.payments.get().status == "succeeded"

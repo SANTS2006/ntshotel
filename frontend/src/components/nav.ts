@@ -50,6 +50,7 @@ export function everyScreen(): string[] {
 export function navigation(me: Me | null, can: (...codes: string[]) => boolean): { group: string; items: NavItem[] }[] {
   if (isCustomer(me)) return grouped(["Overview", "My stays", "Hotel", "Account"], guestPages(me!.tenant ?? ""));
   const platform = !!me?.is_platform_admin;
+  if (me?.billing_locked && !platform) return grouped(["Hotel"], [{ group: "Hotel", to: "/app/billing", label: "Plan and billing", icon: CreditCard }]);
   const hotel = !platform;
   const wide = hotel && !me?.branch;
   const pages: (NavItem & { show: boolean })[] = [

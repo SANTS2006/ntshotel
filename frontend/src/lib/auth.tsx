@@ -16,6 +16,7 @@ export type Me = {
   roles?: { code: string; name: string }[];
   permissions: string[];
   is_platform_admin: boolean;
+  billing_locked?: boolean; // the hotel is paused for non-payment: only its administrator reaches billing
   must_change_password: boolean;
   phone?: string;
   mfa_enabled?: boolean;

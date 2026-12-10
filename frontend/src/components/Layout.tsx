@@ -201,6 +201,9 @@ export function Layout() {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
+  const navigateTo = useNavigate();
+  // a hotel paused for non-payment: its administrator is taken to billing, the only screen open
+  useEffect(() => { if (me?.billing_locked && !location.pathname.startsWith("/app/billing")) navigateTo("/app/billing", { replace: true }); }, [me?.billing_locked, location.pathname, navigateTo]);
   const platform = !!me?.is_platform_admin;
   const groups = navigation(me, can);
   const items = groups.flatMap((g) => g.items);

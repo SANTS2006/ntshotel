@@ -24,6 +24,9 @@ from apps.reservations.views import _err
 from . import monime, payouts, services, withdrawals
 from .invoice import (current_invoice, invoice_pdf, issue_invoice, issue_note, issued_pdf, outstanding,
                       set_fiscal_reference)
+from apps.tenants.billing import sync_payment as sync_billing_payment
+from apps.tenants.models import BillingPayment
+
 from .models import Invoice, Payment, Receipt, RefundPayout, WebhookEvent, Withdrawal
 from .pdf import receipt_pdf
 from .serializers import BookingRefundSerializer, RefundInput
@@ -193,6 +196,11 @@ class MonimeWebhookView(APIView):
                     services.sync_monime_payment(payment)
                 except monime.MonimeError:
                     return Response({"error": "verification unavailable"}, status=503)  # Monime will retry
+            elif (bp := BillingPayment.objects.filter(provider_session_id=object_id).first()):
+                try:
+                    sync_billing_payment(bp)
+                except monime.MonimeError:
+                    return Response({"error": "verification unavailable"}, status=503)
             else:
                 return Response({"error": "unknown session"}, status=404)  # may arrive before we saved it: retry
         if name.startswith("payout."):

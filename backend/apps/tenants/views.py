@@ -34,12 +34,16 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
         ser = TenantOnboardSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         d = dict(ser.validated_data)
+        plan = d.pop("plan", None)
         admin = {k: d.pop(k) for k in ("admin_name", "admin_email", "admin_phone") if k in d}
         try:
             tenant, _ = onboard_tenant(data=d, admin_name=admin["admin_name"], admin_email=admin["admin_email"],
                                        admin_phone=admin.get("admin_phone", ""), request=request)
         except ValueError as e:
             return Response({"error": {"code": "invalid", "detail": {"slug": [str(e)]}}}, status=400)
+        if plan:  # a plan starts the free trial; no plan leaves the hotel unlimited until one is set
+            from .billing import assign_plan
+            assign_plan(tenant, plan, user=request.user, admin_email=admin["admin_email"])
         return Response(TenantSerializer(tenant).data, status=status.HTTP_201_CREATED)
 
     def perform_update(self, serializer):

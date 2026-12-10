@@ -1,10 +1,21 @@
 /** A hotel's own plan, what it has used against the limits, and the invoices addressed to it. */
 import { Check, Download, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Badge, Button, ErrorNote, PageHeader, Skeleton, Stat, StatStrip, Table, useData } from "../components/ui";
-import { download, type Row } from "../lib/api";
+import { download, post, type Row } from "../lib/api";
 
 export function HotelBilling() {
-  const { data, error } = useData<Row>("hotel/billing/");
+  const { data, error, reload } = useData<Row>("hotel/billing/");
+  const [note, setNote] = useState("");
+  const pay = async (id: string) => {
+    try { window.location.href = (await post(`hotel/billing/invoices/${id}/pay/`)).checkout_url; } catch (e: any) { setNote(e.message ?? "Could not start the payment."); }
+  };
+  // coming back from the payment page: ask the server, which asks Monime, whether it was paid
+  useEffect(() => {
+    if (!data || !new URLSearchParams(location.search).has("paid")) return;
+    Promise.all((data.invoices as Row[]).filter((i) => i.status === "sent").map((i) => post(`hotel/billing/invoices/${i.id}/verify/`).catch(() => null))).then(reload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!data]);
   if (!data) return error ? <ErrorNote message={error} /> : <Skeleton />;
   const { plan, subscription: sub, features, invoices } = data;
   if (!plan) return (
@@ -17,6 +28,8 @@ export function HotelBilling() {
   return (
     <div className="space-y-6">
       <PageHeader title="Plan and billing" description="Your plan with the platform, what it includes and your invoices." />
+      {data.locked && <div role="alert" className="card !border-rose-300 !bg-rose-50 !p-4 text-sm text-rose-800">Your hotel is paused until your subscription is paid. Pay an invoice below to open it again for your staff and guests.</div>}
+      {note && <ErrorNote message={note} />}
       <StatStrip>
         <Stat title="Plan" value={plan.name} hint={`${plan.currency} ${Number(sub.price).toLocaleString()} ${plan.interval}`} />
         <Stat title="Status" value={<Badge value={sub.status} />} hint={sub.cancel_at_period_end ? "Ends at the end of this period" : undefined} />
@@ -45,7 +58,7 @@ export function HotelBilling() {
         <h2 className="font-semibold">Invoices</h2>
         <Table data={invoices}
           columns={[{ key: "number" }, { key: "description" }, { key: "amount", render: (r) => `${r.currency} ${Number(r.amount).toLocaleString()}` }, { key: "status" }, { key: "due_on" },
-            { key: "pdf", title: "", render: (r) => <Button variant="secondary" onClick={() => download(`hotel/billing/invoices/${r.id}/pdf/`, `${r.number}.pdf`)}><Download className="size-4" aria-hidden="true" /> PDF</Button> }]} />
+            { key: "pdf", title: "", render: (r) => <span className="flex gap-2">{r.status === "sent" && data.can_pay_online && <Button onClick={() => pay(r.id)}>Pay now</Button>}<Button variant="secondary" onClick={() => download(`hotel/billing/invoices/${r.id}/pdf/`, `${r.number}.pdf`)}><Download className="size-4" aria-hidden="true" /> PDF</Button></span> }]} />
         {data.pay_to && <p className="text-sm text-slate-500">To pay an invoice, contact {data.pay_to} and quote the invoice number.</p>}
       </section>
     </div>

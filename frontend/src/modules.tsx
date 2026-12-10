@@ -376,7 +376,7 @@ export const RESOURCES: Resource[] = [
       ...cols("slug city country status created_at"),
       { key: "website", title: "Website", render: (r) => <a className="link" href={`/hotels/${r.slug}`} target="_blank" rel="noreferrer">Visit website</a> },
     ],
-    create: { label: "Onboard hotel", fields: [req("name"), f("slug", { help: "Used in the web address. Empty derives it from the name." }), select("category", "hotel hostel resort guest_house lodge apartment other"), f("logo", { type: "file", help: "JPEG, PNG or WebP, up to 5 MB. Without one, the hotel's first letters stand in." }), f("primary_color", { type: "color", default: "#0f4c81", help: "Buttons, headings and backgrounds across the hotel's website and system." }), f("secondary_color", { type: "color", default: "#f2a900", help: "Accents and highlights." }), req("country"), req("city"), req("address"), f("currency", { type: "select", options: "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR".split(" "), default: "SLE", help: "Every price and payment for this company is in this currency. Online payments support SLE and USD." }), f("timezone", { default: "Africa/Freetown" }), f("contact_email", { type: "email" }), f("contact_phone"), f("whatsapp_number"), req("admin_name"), req("admin_email", { type: "email" })] },
+    create: { label: "Onboard hotel", fields: [ref("plan", "platform/plans/", (r) => `${r.name} (${r.currency} ${r.price})`, { help: "Starts the free trial. Leave empty to set a plan later." }), req("name"), f("slug", { help: "Used in the web address. Empty derives it from the name." }), select("category", "hotel hostel resort guest_house lodge apartment other"), f("logo", { type: "file", help: "JPEG, PNG or WebP, up to 5 MB. Without one, the hotel's first letters stand in." }), f("primary_color", { type: "color", default: "#0f4c81", help: "Buttons, headings and backgrounds across the hotel's website and system." }), f("secondary_color", { type: "color", default: "#f2a900", help: "Accents and highlights." }), req("country"), req("city"), req("address"), f("currency", { type: "select", options: "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR".split(" "), default: "SLE", help: "Every price and payment for this company is in this currency. Online payments support SLE and USD." }), f("timezone", { default: "Africa/Freetown" }), f("contact_email", { type: "email" }), f("contact_phone"), f("whatsapp_number"), req("admin_name"), req("admin_email", { type: "email" })] },
     edit: { fields: [req("name"), select("category", "hotel hostel resort guest_house lodge apartment other"), f("description", { type: "textarea" }), f("logo", { type: "file", help: "Leave empty to keep the current logo." }), f("primary_color", { type: "color" }), f("secondary_color", { type: "color" }), f("country"), f("city"), f("address"), f("currency", { type: "select", options: "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR".split(" ") }), f("timezone"), f("contact_email", { type: "email" }), f("contact_phone"), f("whatsapp_number")] },
     actions: [
       { label: "Payment account", path: "payment-account/", initial: (r) => ({
@@ -395,10 +395,22 @@ export const RESOURCES: Resource[] = [
   }),
   resource({
     slug: "plans", title: "Pricing plans", group: "Platform", endpoint: "platform/plans/", perms: ["platform"],
-    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff` }, ...cols("hotels is_active")],
+    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff` }, ...cols("hotels status")],
     create: { label: "New plan", fields: PLAN_FIELDS },
-    edit: { fields: PLAN_FIELDS.filter((x) => x.name !== "code") },
-    actions: [{ label: "Delete", path: "", method: "DELETE", danger: true, show: (r) => !r.hotels }],
+    edit: { fields: PLAN_FIELDS.filter((x) => !["code", "price", "currency", "interval"].includes(x.name)) },
+    actions: [
+      { label: "Change price", path: "change-price/", show: (r) => r.status !== "archived", initial: (r) => ({ price: r.price }), fields: [
+        req("price", { type: "money" }), req("reason", { help: "Kept with the price history." }), f("effective_date", { type: "date", help: "Empty means today." }),
+        f("apply_to_existing", { type: "checkbox", label: "Also raise it for hotels already on this plan, at their next renewal (they are emailed first)" }),
+        f("confirm", { type: "checkbox", label: "I confirm hotels on this plan will be told of the new price" })] },
+      { label: "Activate", path: "activate/", show: (r) => r.status === "inactive" },
+      { label: "Deactivate", path: "deactivate/", show: (r) => r.status === "active" },
+      { label: "Archive", path: "archive/", danger: true, show: (r) => r.status !== "archived" },
+      { label: "Restore", path: "restore/", show: (r) => r.status === "archived" },
+      { label: "Move hotels to another plan", path: "migrate/", show: (r) => r.hotels > 0, fields: [ref("to_plan", "platform/plans/", undefined, { required: true, help: "Hotels over the new plan's limits stay where they are; nothing is removed from any hotel." }),
+        f("confirm", { type: "checkbox", label: "Yes, move every hotel that fits" })] },
+      { label: "Delete", path: "", method: "DELETE", danger: true, show: (r) => !r.hotels },
+    ],
   }),
   resource({
     slug: "subscriptions", title: "Hotel subscriptions", group: "Platform", endpoint: "platform/subscriptions/", perms: ["platform"],
@@ -411,6 +423,10 @@ export const RESOURCES: Resource[] = [
       { label: "Cancel at period end", path: "cancel/", danger: true, show: (r) => !r.cancel_at_period_end && r.status !== "cancelled" },
       { label: "Resume", path: "resume/", show: (r) => r.cancel_at_period_end || ["cancelled", "suspended", "past_due"].includes(r.status) },
     ],
+  }),
+  resource({
+    slug: "subscription-payments", title: "Subscription payments", group: "Platform", endpoint: "platform/subscription-payments/", perms: ["platform"],
+    columns: cols("reference hotel invoice_number amount currency status created_at"),
   }),
   resource({
     slug: "billing-invoices", title: "Hotel invoices", group: "Platform", endpoint: "platform/billing-invoices/", perms: ["platform"],

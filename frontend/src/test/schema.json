@@ -4895,6 +4895,44 @@
                 }
             }
         },
+        "/api/v1/hotel/billing/invoices/{id}/pay/": {
+            "post": {
+                "operationId": "v1_hotel_billing_invoices_pay_create",
+                "description": "Start paying one of this hotel's own invoices. The money goes to the platform's account, never the hotel's.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/hotel/billing/invoices/{id}/pdf/": {
             "get": {
                 "operationId": "v1_hotel_billing_invoices_pdf_retrieve",
@@ -4924,6 +4962,44 @@
                                 "schema": {
                                     "type": "string",
                                     "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/hotel/billing/invoices/{id}/verify/": {
+            "post": {
+                "operationId": "v1_hotel_billing_invoices_verify_create",
+                "description": "After coming back from the payment page: ask Monime (not the browser) whether it was paid.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
                                 }
                             }
                         },
@@ -10811,6 +10887,431 @@
                 "responses": {
                     "204": {
                         "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/activate/": {
+            "post": {
+                "operationId": "v1_platform_plans_activate_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/archive/": {
+            "post": {
+                "operationId": "v1_platform_plans_archive_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/change-price/": {
+            "post": {
+                "operationId": "v1_platform_plans_change_price_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PriceInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PriceInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PriceInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/deactivate/": {
+            "post": {
+                "operationId": "v1_platform_plans_deactivate_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/impact/": {
+            "get": {
+                "operationId": "v1_platform_plans_impact_retrieve",
+                "description": "What deleting or retiring this plan would touch, to show before asking for confirmation.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/migrate/": {
+            "post": {
+                "operationId": "v1_platform_plans_migrate_create",
+                "description": "Without `confirm`, only shows what would happen. With it, moves every hotel that fits.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MigrateInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MigrateInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MigrateInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/price-history/": {
+            "get": {
+                "operationId": "v1_platform_plans_price_history_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/restore/": {
+            "post": {
+                "operationId": "v1_platform_plans_restore_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscription-payments/": {
+            "get": {
+                "operationId": "v1_platform_subscription_payments_list",
+                "description": "Every subscription payment attempt, for the platform's finance view.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPaymentList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/subscription-payments/{id}/": {
+            "get": {
+                "operationId": "v1_platform_subscription_payments_retrieve",
+                "description": "Every subscription payment attempt, for the platform's finance view.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this billing payment.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Payment"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -23171,6 +23672,22 @@
                     "uri"
                 ]
             },
+            "MigrateInput": {
+                "type": "object",
+                "properties": {
+                    "to_plan": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "to_plan"
+                ]
+            },
             "ModerationInput": {
                 "type": "object",
                 "properties": {
@@ -24697,6 +25214,37 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/Package"
+                        }
+                    }
+                }
+            },
+            "PaginatedPaymentList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Payment"
                         }
                     }
                 }
@@ -26338,6 +26886,10 @@
                     "is_active": {
                         "type": "boolean"
                     },
+                    "status": {
+                        "type": "string",
+                        "readOnly": true
+                    },
                     "hotels": {
                         "type": "integer",
                         "readOnly": true
@@ -27169,6 +27721,66 @@
                 "type": "string",
                 "description": "* `earning` - earning\n* `deduction` - deduction"
             },
+            "Payment": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "reference": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "hotel": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "invoice_number": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "amount": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+                        "readOnly": true
+                    },
+                    "currency": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PaymentStatusEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "provider_session_id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "amount",
+                    "created_at",
+                    "currency",
+                    "hotel",
+                    "id",
+                    "invoice_number",
+                    "provider_session_id",
+                    "reference",
+                    "status"
+                ]
+            },
             "PaymentAccountInput": {
                 "type": "object",
                 "properties": {
@@ -27236,6 +27848,15 @@
                 ],
                 "type": "string",
                 "description": "* `pay_at_hotel` - pay_at_hotel\n* `deposit` - deposit\n* `full` - full\n* `non_refundable` - non_refundable"
+            },
+            "PaymentStatusEnum": {
+                "enum": [
+                    "pending",
+                    "succeeded",
+                    "failed"
+                ],
+                "type": "string",
+                "description": "* `pending` - Pending\n* `succeeded` - Succeeded\n* `failed` - Failed"
             },
             "PayrollDecision": {
                 "type": "object",
@@ -27506,6 +28127,10 @@
                     "is_active": {
                         "type": "boolean"
                     },
+                    "status": {
+                        "type": "string",
+                        "readOnly": true
+                    },
                     "hotels": {
                         "type": "integer",
                         "readOnly": true
@@ -27515,7 +28140,8 @@
                     "code",
                     "hotels",
                     "id",
-                    "name"
+                    "name",
+                    "status"
                 ]
             },
             "PlatformBill": {
@@ -27700,6 +28326,40 @@
                 },
                 "required": [
                     "preferences"
+                ]
+            },
+            "PriceInput": {
+                "type": "object",
+                "properties": {
+                    "price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "maxLength": 3
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "effective_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "apply_to_existing": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "default": false
+                    }
+                },
+                "required": [
+                    "price",
+                    "reason"
                 ]
             },
             "PriorityEnum": {
@@ -31382,10 +32042,11 @@
                     "active",
                     "past_due",
                     "suspended",
+                    "expired",
                     "cancelled"
                 ],
                 "type": "string",
-                "description": "* `trialing` - Trialing\n* `active` - Active\n* `past_due` - Past Due\n* `suspended` - Suspended\n* `cancelled` - Cancelled"
+                "description": "* `trialing` - Trialing\n* `active` - Active\n* `past_due` - Past Due\n* `suspended` - Suspended\n* `expired` - Expired\n* `cancelled` - Cancelled"
             },
             "Supplier": {
                 "type": "object",
@@ -31753,6 +32414,10 @@
                         "type": "string",
                         "writeOnly": true,
                         "maxLength": 30
+                    },
+                    "plan": {
+                        "type": "string",
+                        "writeOnly": true
                     }
                 },
                 "required": [

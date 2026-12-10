@@ -89,6 +89,9 @@ class LoginView(APIView):
             return Response({"error": {"code": "email_not_verified", "detail": "Verify your email first."}}, status=403)
         if tenant and not tenant.is_operational:
             return _fail("This hotel account is not active.", status.HTTP_403_FORBIDDEN)
+        locked = getattr(tenant, "subscription", None) if tenant else None
+        if locked and locked.locked and (user.is_customer or not user.has_role_permission("settings.manage")):
+            return _fail("This hotel's service is paused. Ask the hotel administrator.", status.HTTP_403_FORBIDDEN)
         if user.must_change_password and user.temp_password_expires_at and user.temp_password_expires_at < timezone.now():
             return _fail("Temporary password expired. Ask your administrator for a new invitation.", status.HTTP_403_FORBIDDEN)
         refused = second_factor_error(user, s.validated_data.get("otp"))
@@ -253,6 +256,7 @@ class MeView(APIView):
             "is_platform_admin": u.is_platform_admin,
             "must_change_password": u.must_change_password,
             "two_step_required": u.two_step_required,
+            "billing_locked": bool(u.tenant_id and getattr(getattr(u.tenant, "subscription", None), "locked", False)),
         })
 
 

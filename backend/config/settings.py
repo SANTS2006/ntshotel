@@ -39,7 +39,8 @@ FRONTEND_DIST = env("FRONTEND_DIST", default="") or str(BASE_DIR.parent / "front
 # Shown on the platform's public website. Empty values are left off the page.
 PLATFORM_CONTACT_EMAIL = env("PLATFORM_CONTACT_EMAIL", default="")
 PLATFORM_INVOICE_PREFIX = env("PLATFORM_INVOICE_PREFIX", default="NTS")  # numbers hotels' invoices from the platform
-BILLING_GRACE_DAYS = env.int("BILLING_GRACE_DAYS", default=7)  # days after the due date before an unpaid hotel is suspended
+PLATFORM_MONIME_FINANCIAL_ACCOUNT_ID = env("PLATFORM_MONIME_FINANCIAL_ACCOUNT_ID", default="")  # where subscription payments land; never a hotel's
+BILLING_GRACE_DAYS = env.int("BILLING_GRACE_DAYS", default=0)  # days after the due date before an unpaid hotel is suspended
 PLATFORM_CONTACT_PHONE = env("PLATFORM_CONTACT_PHONE", default="")
 PLATFORM_WHATSAPP = env("PLATFORM_WHATSAPP", default="")
 PLATFORM_PRICING_TEXT = env("PLATFORM_PRICING_TEXT", default="")
