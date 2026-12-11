@@ -65,7 +65,7 @@ def _request(method, path, *, idempotency_key=None, json=None, tenant=None):
         code = getattr(getattr(exc, "response", None), "status_code", None)
         definite = code is not None and 400 <= code < 500 and code not in (408, 409, 429)
         raise MonimeError(f"Monime request failed ({type(exc).__name__}).", definite=definite) from exc  # never echo bodies
-    if not body.get("success") or not isinstance(body.get("result"), dict):
+    if not body.get("success") or not isinstance(body.get("result"), (dict, list)):  # list endpoints return a list
         raise MonimeError("Monime rejected the request.")
     return body["result"]
 

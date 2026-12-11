@@ -56,7 +56,9 @@ def check(tenant, *, user, request=None):
     try:
         monime.ping(tenant=tenant)
         row.status = "valid"
-    except monime.MonimeError:
+    except monime.MonimeError as exc:
+        if not exc.definite:  # Monime could not be reached or gave no clear answer: that says nothing about the credentials
+            raise ValidationError({"detail": "Could not reach Monime to check these credentials. Try again shortly."})
         row.status = "invalid"
     row.checked_at = timezone.now()
     row.save(update_fields=["status", "checked_at", "updated_at"])

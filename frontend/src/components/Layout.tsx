@@ -220,8 +220,10 @@ export function Layout() {
   const narrow = rail && !open;
   // the browser tab names the space you are working in
   useEffect(() => {
-    document.title = `${here?.label ?? "Dashboard"} · ${platform ? "NTS Hospitality Hub" : hotelName}`;
-  }, [here?.label, hotelName, platform]);
+    const extra: [string, string][] = [["/app/hotel-overview", "Hotel overview"], ["/app/plan-subscribers", "Hotels on a plan"]];
+    const title = here?.label ?? extra.find(([p]) => location.pathname.startsWith(p))?.[1] ?? "Dashboard";
+    document.title = `${title} · ${platform ? "NTS Hospitality Hub" : hotelName}`;
+  }, [here?.label, hotelName, platform, location.pathname]);
 
   return (
     <div className="flex min-h-screen">

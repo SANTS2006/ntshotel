@@ -57,3 +57,17 @@ def test_each_hotels_webhook_is_signed_with_its_own_secret(two_hotels):
         assert anon.post(url, body, content_type="application/json", HTTP_MONIME_SIGNATURE=sign(body, "wrong")).status_code == 401
         assert anon.post(url, body, content_type="application/json", HTTP_MONIME_SIGNATURE=sign(body, "whsec-PALM")).status_code == 404  # signed, but not a Palm payment
         assert anon.post("/api/v1/webhooks/monime/reef/", body, content_type="application/json", HTTP_MONIME_SIGNATURE=sign(body, "whsec-PALM")).status_code == 404  # Reef has no space of its own
+
+
+def test_check_tells_a_refusal_from_an_outage(two_hotels, monkeypatch):
+    palm, owner, reef, reef_owner, admin = two_hotels
+    c = as_user(admin)
+    with override_settings(MONIME_CREDENTIALS_KEY=KEY):
+        c.post(f"/api/v1/tenants/{palm.pk}/monime-credentials/", BODY, format="json")
+        url = f"/api/v1/tenants/{palm.pk}/monime-credentials/check/"
+        monkeypatch.setattr(monime, "ping", lambda tenant=None: (_ for _ in ()).throw(monime.MonimeError("down")))
+        assert c.post(url).status_code == 400 and TenantMonime.objects.get(tenant=palm).status == "unchecked"
+        monkeypatch.setattr(monime, "ping", lambda tenant=None: (_ for _ in ()).throw(monime.MonimeError("no", definite=True)))
+        assert c.post(url).data["status"] == "invalid"
+        monkeypatch.setattr(monime, "ping", lambda tenant=None: [])
+        assert c.post(url).data["status"] == "valid"
