@@ -15,3 +15,6 @@ class Config(AppConfig):
 
         from .phone import install
         install()
+
+        from .storage_limit import install as watch_storage
+        watch_storage()

@@ -78,7 +78,10 @@ class PlanSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         before = {k: str(getattr(instance, k)) for k in validated_data}
+        old = instance.annual_price
         plan = super().update(instance, validated_data)
+        if plan.annual_price is not None and old != plan.annual_price:
+            billing.annual_price_changed(plan, old)
         log_action("plan.updated", user=self.context["request"].user, resource=plan, previous=before, new={k: str(v) for k, v in validated_data.items()})
         return plan
 

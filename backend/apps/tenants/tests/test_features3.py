@@ -74,3 +74,22 @@ def test_permanent_erase_needs_super_password_slug_and_time(two_hotels):
     owner.refresh_from_db()
     assert palm.purged_at and owner.email.startswith("erased-") and not owner.is_active
     assert c.post(f"/api/v1/platform/deleted-hotels/{palm.pk}/restore/", {}, format="json").status_code == 400
+
+
+def test_other_pictures_count_and_yearly_payers_hear_of_annual_price_changes(two_hotels):
+    from apps.tenants.models import StoredFile
+    palm, owner, reef, reef_owner, admin = two_hotels
+    plan = Plan.objects.create(name="Y", code="y", price=100, annual_price=1000, trial_days=0, max_storage_mb=1)
+    sub = billing.assign_plan(palm, plan)
+    billing.set_cycle(sub, "yearly")
+    owner.avatar = SimpleUploadedFile("me.png", b"\x89PNG\r\n\x1a\n" + b"0" * 600_000)
+    owner.save()
+    assert StoredFile.objects.filter(tenant=palm).count() == 1 and billing.usage(palm)["storage_mb"] == 1
+    owner.avatar = SimpleUploadedFile("big.png", b"\x89PNG\r\n\x1a\n" + b"0" * 600_000)
+    from rest_framework.exceptions import ValidationError
+    with pytest.raises(ValidationError):
+        owner.save()
+    r = as_user(admin).patch(f"/api/v1/platform/plans/{plan.pk}/", {"annual_price": "1200"}, format="json")
+    assert r.status_code == 200, r.data
+    sub.refresh_from_db()
+    assert sub.pending_price == 1200 and sub.price == 1000

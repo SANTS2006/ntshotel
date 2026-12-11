@@ -416,3 +416,10 @@ class TenantMonime(BaseModel):
     checked_at = models.DateTimeField(null=True, blank=True)
     rotated_at = models.DateTimeField(null=True, blank=True)
     updated_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")
+
+
+class StoredFile(BaseModel):
+    """The size of an uploaded picture, so every picture a hotel keeps counts against its plan's storage."""
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="+")
+    key = models.CharField(max_length=160, unique=True)  # model.pk.field
+    size_bytes = models.PositiveBigIntegerField(default=0)

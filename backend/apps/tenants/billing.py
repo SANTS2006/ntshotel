@@ -50,6 +50,8 @@ def usage(tenant):
     from apps.rooms.models import RoomImage
     from .models import HotelPhoto
     used = (RoomImage.objects.filter(tenant=tenant).aggregate(s=Sum("size_bytes"))["s"] or 0) + (HotelPhoto.objects.filter(tenant=tenant).aggregate(s=Sum("size_bytes"))["s"] or 0)
+    from .models import StoredFile
+    used += StoredFile.objects.filter(tenant=tenant).aggregate(s=Sum("size_bytes"))["s"] or 0
     return {"storage_mb": -(-used // (1024 * 1024)),
             "rooms": Room.objects.filter(tenant=tenant).count(),
             "branches": Branch.objects.filter(tenant=tenant).count(),
@@ -197,6 +199,16 @@ def sellable(plan):
 
 
 @transaction.atomic
+def annual_price_changed(plan, old):
+    """Hotels paying yearly are told, and move to the new annual price at their next renewal."""
+    for sub in subscribers(plan).filter(price_override__isnull=True, billing_interval="yearly"):
+        sub.pending_price, sub.pending_from = plan.annual_price, sub.period_end
+        sub.save(update_fields=["pending_price", "pending_from", "updated_at"])
+        _tell(sub.tenant, f"The yearly price of your {plan.name} plan is changing",
+              f"<p>At your next renewal on <b>{sub.period_end}</b> the yearly price will be <b>{plan.currency} {plan.annual_price:,.2f}</b> (it was {plan.currency} {sub.price:,.2f}).</p>")
+        record(sub.tenant, "price_notice", to_plan=plan.name, note=f"{sub.price} to {plan.annual_price} from {sub.period_end}")
+
+
 def set_cycle(sub, cycle, *, user=None):
     """Pay a monthly plan once a year at its annual price, or go back to monthly. It starts with the next invoice."""
     if cycle not in ("monthly", "yearly"):

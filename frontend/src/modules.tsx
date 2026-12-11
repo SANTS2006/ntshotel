@@ -1,4 +1,5 @@
 /** Screens that are a list, a create form and row actions. Field names match the API (see /api/docs/). */
+import { Link } from "react-router-dom";
 import type { Resource } from "./components/ResourcePage";
 import { label, type Field } from "./components/ui";
 import type { Row } from "./lib/api";
@@ -375,7 +376,7 @@ export const RESOURCES: Resource[] = [
     columns: [
       { key: "name", render: (r) => <a className="link" href={`/hotels/${r.slug}`} target="_blank" rel="noreferrer">{r.name}</a> },
       ...cols("slug city country status created_at"),
-      { key: "details", title: "Details", render: (r) => <a className="link" href={`/app/hotel-overview/${r.id}`}>Overview</a> },
+      { key: "details", title: "Details", render: (r) => <Link className="link" to={`/app/hotel-overview/${r.id}`}>Overview</Link> },
       { key: "website", title: "Website", render: (r) => <a className="link" href={`/hotels/${r.slug}`} target="_blank" rel="noreferrer">Visit website</a> },
     ],
     create: { label: "Onboard hotel", fields: [ref("plan", "platform/plans/", (r) => `${r.name} (${r.currency} ${r.price})`, { help: "Starts the free trial. Leave empty to set a plan later." }), req("name"), f("slug", { help: "Used in the web address. Empty derives it from the name." }), select("category", "hotel hostel resort guest_house lodge apartment other"), f("logo", { type: "file", help: "JPEG, PNG or WebP, up to 5 MB. Without one, the hotel's first letters stand in." }), f("primary_color", { type: "color", default: "#0f4c81", help: "Buttons, headings and backgrounds across the hotel's website and system." }), f("secondary_color", { type: "color", default: "#f2a900", help: "Accents and highlights." }), req("country"), req("city"), req("address"), f("currency", { type: "select", options: "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR".split(" "), default: "SLE", help: "Every price and payment for this company is in this currency. Online payments support SLE and USD." }), f("timezone", { default: "Africa/Freetown" }), f("contact_email", { type: "email" }), f("contact_phone"), f("whatsapp_number"), req("admin_name"), req("admin_email", { type: "email" })] },
@@ -416,7 +417,7 @@ export const RESOURCES: Resource[] = [
   }),
   resource({
     slug: "plans", title: "Pricing plans", group: "Platform", endpoint: "platform/plans/", perms: ["platform"],
-    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff · ${r.max_storage_mb ?? "∞"} MB` }, ...cols("hotels status"), { key: "subs", title: "Subscribers", render: (r) => <a className="link" href={`/app/plan-subscribers/${r.id}`}>View hotels</a> }],
+    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff · ${r.max_storage_mb ?? "∞"} MB` }, ...cols("hotels status"), { key: "subs", title: "Subscribers", render: (r) => <Link className="link" to={`/app/plan-subscribers/${r.id}`}>View hotels</Link> }],
     create: { label: "New plan", fields: PLAN_FIELDS },
     edit: { fields: PLAN_FIELDS.filter((x) => !["code", "price", "currency", "interval"].includes(x.name)) },
     actions: [
