@@ -428,11 +428,42 @@ def change_plan(sub, plan, *, user=None):
     return {**quote, "invoice": str(inv.pk)}
 
 
+def _once(tenant, kind, note):
+    """True the first time this notice is due, so a job that runs every few hours tells a hotel only once."""
+    if SubscriptionEvent.objects.filter(tenant=tenant, kind=kind, note=note).exists():
+        return False
+    record(tenant, kind, note=note)
+    return True
+
+
+def send_reminders(today):
+    """Trial ending, renewal coming, plan limits nearly reached. Each is sent once."""
+    S, sent = Subscription.Status, 0
+    for sub in Subscription.objects.select_related("plan", "tenant").exclude(status__in=[S.CANCELLED, S.SUSPENDED, S.EXPIRED]):
+        t = sub.tenant
+        if sub.status == S.TRIALING and sub.trial_ends_at and 0 <= (sub.trial_ends_at - today).days <= 3 and _once(t, "trial_ending", str(sub.trial_ends_at)):
+            _tell(t, "Your free trial ends soon", f"<p>Your trial ends on <b>{sub.trial_ends_at}</b>. After that your first invoice is due and the system pauses until it is paid.</p>")
+            sent += 1
+        if sub.status == S.ACTIVE and not sub.cancel_at_period_end and sub.price > 0 and 0 <= (sub.period_end - today).days <= 7 and _once(t, "renewal_upcoming", str(sub.period_end)):
+            _tell(t, "Your plan renews soon", f"<p>Your <b>{escape(sub.plan.name)}</b> plan renews on <b>{sub.period_end}</b>. An invoice will be sent then.</p>")
+            sent += 1
+        used = usage(t)
+        for kind in ("rooms", "branches", "staff"):
+            cap = getattr(sub.plan, f"max_{kind}")
+            if cap and used[kind] / cap >= 0.9 and _once(t, "limit_warning", f"{kind}:{sub.plan_id}:{cap}"):
+                _tell(t, "You are near your plan limit", f"<p>You are using {used[kind]} of the {cap} {LABELS[kind]} your {escape(sub.plan.name)} plan allows. Upgrade from the billing page to add more.</p>")
+                sent += 1
+    return sent
+
+
 def run_cycle(today=None):
     """Raise and send the invoice for each subscription whose paid period has ended; lock those that stay unpaid.
     Safe to run as often as you like."""
     today = today or timezone.localdate()
     made = chased = suspended = 0
+    for change in PlanPriceChange.objects.filter(applied=False, effective_date__lte=today).select_related("plan"):
+        apply_price_change(change)  # a price set for a future date takes effect on it
+    reminders = send_reminders(today)
     S = Subscription.Status
     for sub in Subscription.objects.select_related("plan", "tenant").exclude(status=S.CANCELLED):
         if sub.period_end <= today and sub.status != S.EXPIRED:
@@ -474,7 +505,7 @@ def run_cycle(today=None):
                 sub.save(update_fields=["status", "updated_at"])
                 _tell(sub.tenant, "Your service is paused", f"<p>Invoice {overdue.number} is unpaid. Only your administrator can sign in, to pay on the billing page.</p>")
                 suspended += 1
-    return {"invoiced": made, "past_due": chased, "suspended": suspended}
+    return {"invoiced": made, "past_due": chased, "suspended": suspended, "reminders": reminders}
 
 
 def run_cycle_task():

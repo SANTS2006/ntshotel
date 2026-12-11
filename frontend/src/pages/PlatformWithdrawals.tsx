@@ -1,6 +1,6 @@
 /** The platform takes its own subscription revenue out. Never a hotel's money. The server decides every limit. */
 import { useState } from "react";
-import { post, rows, type Row } from "../lib/api";
+import { download, post, rows, type Row } from "../lib/api";
 import { Button, ErrorNote, Form, Notice, PageHeader, Skeleton, Stat, StatStrip, Table, confirmAction, useData } from "../components/ui";
 
 const PROVIDERS = [{ value: "m17", label: "Orange Money" }, { value: "m18", label: "Other mobile money (m18)" }];
@@ -54,7 +54,8 @@ export function PlatformWithdrawals() {
         </>
       )}
       <section>
-        <h2 className="section-title mb-3">History</h2>
+        <div className="mb-3 flex items-center justify-between"><h2 className="section-title">History</h2>
+          <Button variant="secondary" onClick={() => download("platform/withdrawals/export/", "platform-withdrawals.csv")}>Export CSV</Button></div>
         <ErrorNote message={error || history.error} />
         <Table data={rows(history.data)} columns={[
           { key: "number" }, { key: "amount" }, { key: "phone" }, { key: "status" }, { key: "requested_by", title: "By" },

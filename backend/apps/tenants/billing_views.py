@@ -550,6 +550,20 @@ class PlatformWithdrawalViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin
         except monime.MonimeError:
             return Response({"error": {"code": "provider_unavailable", "detail": "Monime could not be reached."}}, status=502)
 
+    @extend_schema(responses={200: bytes})
+    @action(detail=False, methods=["get"])
+    def export(self, request):
+        """The withdrawal history as a spreadsheet file."""
+        import csv
+        self._allowed(request)
+        resp = HttpResponse(content_type="text/csv")
+        resp["Content-Disposition"] = 'attachment; filename="platform-withdrawals.csv"'
+        out = csv.writer(resp)
+        out.writerow(["number", "amount", "currency", "status", "phone_ends", "requested_by", "sent_at", "completed_at", "failure"])
+        for w in PlatformWithdrawal.objects.select_related("requested_by"):
+            out.writerow([w.number, w.amount, w.currency, w.status, w.phone[-3:], w.requested_by.email if w.requested_by else "", w.sent_at, w.completed_at or "", w.failure_code])
+        return resp
+
     @extend_schema(request=PlatformWithdrawalInput, responses={201: PlatformWithdrawalSerializer})
     def create(self, request):
         self._allowed(request)

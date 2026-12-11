@@ -11201,6 +11201,45 @@
                 }
             }
         },
+        "/api/v1/platform/deleted-hotels/{id}/overview/": {
+            "get": {
+                "operationId": "v1_platform_deleted_hotels_overview_retrieve",
+                "description": "Everything about one hotel in one place: its administrators, size, plan, money and recent activity.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this tenant.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/platform/deleted-hotels/{id}/payment-account/": {
             "post": {
                 "operationId": "v1_platform_deleted_hotels_payment_account_create",
@@ -13084,6 +13123,33 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PlatformWithdrawal"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/withdrawals/export/": {
+            "get": {
+                "operationId": "v1_platform_withdrawals_export_retrieve",
+                "description": "The withdrawal history as a spreadsheet file.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
                                 }
                             }
                         },
@@ -20354,6 +20420,45 @@
             "post": {
                 "operationId": "v1_tenants_monime_credentials_check_create",
                 "description": "Platform-admin only: register, inspect, edit, suspend/activate hotels.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this tenant.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/tenants/{id}/overview/": {
+            "get": {
+                "operationId": "v1_tenants_overview_retrieve",
+                "description": "Everything about one hotel in one place: its administrators, size, plan, money and recent activity.",
                 "parameters": [
                     {
                         "in": "path",

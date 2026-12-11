@@ -144,6 +144,36 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
         monime_creds.check(tenant, user=request.user, request=request)
         return Response(monime_creds.summary(tenant))
 
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def overview(self, request, pk=None):
+        """Everything about one hotel in one place: its administrators, size, plan, money and recent activity."""
+        from django.db.models import Sum
+        from apps.accounts.models import User
+        from apps.audit_logs.models import AuditLog
+        from apps.payments.models import Payment, Withdrawal
+        from apps.rooms.models import Room
+        from . import billing
+        from .models import BillingInvoice
+        t = get_object_or_404(Tenant, pk=pk)
+        people = User.objects.filter(tenant=t)
+        sub = getattr(t, "subscription", None)
+        total = lambda qs: str(qs.aggregate(s=Sum("amount"))["s"] or 0)  # noqa: E731
+        return Response({
+            "hotel": TenantSerializer(t).data, "status_reason": t.status_reason,
+            "administrators": list(people.filter(role__code="tenant_admin").values("full_name", "email", "is_active")),
+            "counts": {"staff": people.filter(is_customer=False).count(), "customers": people.filter(is_customer=True).count(),
+                       "branches": Branch.objects.filter(tenant=t).count(), "rooms": Room.objects.filter(tenant=t).count()},
+            "subscription": {"plan": sub.plan.name, "status": sub.status, "period_end": sub.period_end, "price": str(sub.price), "currency": sub.plan.currency,
+                             "usage": billing.usage(t), "limits": {k: getattr(sub.plan, f"max_{k}") for k in ("rooms", "branches", "staff")}} if sub else None,
+            "invoices": list(BillingInvoice.objects.filter(tenant=t)[:6].values("number", "amount", "currency", "status", "due_on")),
+            "finance": {"guest_payments_received": total(Payment.objects.filter(tenant=t, status="completed")),
+                        "withdrawn": total(Withdrawal.objects.filter(tenant=t, status="completed")),
+                        "note": "The hotel's own money. It is not platform revenue."},
+            "status_history": [{"from": r.from_status, "to": r.to_status, "reason": r.reason, "at": r.created_at} for r in t.status_history.all()[:10]],
+            "activity": list(AuditLog.objects.filter(tenant=t).order_by("-created_at").values("action", "created_at")[:10]),
+        })
+
     @extend_schema(request=ReasonInput, responses=TenantSerializer)
     @action(detail=True, methods=["post"], url_path="delete")
     def soft_delete(self, request, pk=None):
