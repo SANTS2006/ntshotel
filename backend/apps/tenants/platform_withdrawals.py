@@ -26,6 +26,17 @@ def _sum(qs):
     return qs.aggregate(s=Sum("amount"))["s"] or ZERO
 
 
+def tell_platform(title, body):
+    """Super and finance administrators hear about every withdrawal, so one they did not expect is noticed."""
+    from apps.accounts.models import User
+    from apps.notifications.email import platform_branded, send_email
+    for mail in User.objects.filter(is_platform_admin=True, is_active=True, platform_role__in=("super", "finance")).values_list("email", flat=True):
+        try:
+            send_email(mail, title, platform_branded(title, body))
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def account():
     acct = settings.PLATFORM_MONIME_FINANCIAL_ACCOUNT_ID
     if not acct or not monime.is_configured():
@@ -68,6 +79,7 @@ def request_withdrawal(*, amount, provider_id, phone, idempotency_key, user, req
         except IntegrityError as exc:
             raise ValidationError({"detail": "A withdrawal is already being sent."}) from exc
         log_action("platform_withdrawal.requested", request=request, user=user, resource=w, new={"amount": str(amount), "phone_ends": phone[-3:]})
+        tell_platform("Platform withdrawal started", f"<p>{w.number}: {w.currency} {w.amount} to a number ending {phone[-3:]}, asked for by {user.email}.</p>")
     return _send(w), True
 
 
@@ -98,6 +110,7 @@ def _apply(w, result):
                 w.status, w.completed_at = "completed", timezone.now()
                 w.save(update_fields=["status", "completed_at", "updated_at"])
                 log_action("platform_withdrawal.completed", resource=w, new={"amount": str(w.amount)})
+                tell_platform("Platform withdrawal completed", f"<p>{w.number} ({w.currency} {w.amount}) was sent.</p>")
     return w
 
 
@@ -108,6 +121,7 @@ def _fail(w, code):
         w.status, w.failure_code = "failed", code
         w.save(update_fields=["status", "failure_code", "updated_at"])
         log_action("platform_withdrawal.failed", resource=w, new={"code": code})
+        tell_platform("Platform withdrawal failed", f"<p>{w.number} failed ({code}). The money was not sent.</p>")
     return w
 
 

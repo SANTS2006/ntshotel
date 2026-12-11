@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowDown, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Inbox, MoreHorizontal, Search, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { PhoneInput } from "./PhoneInput";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { api, rows, type Row } from "../lib/api";
 import { Loader, LogoMark } from "./Loader";
 
@@ -477,6 +477,26 @@ function Checks({ field, value, onChange }: { field: Field; value: any; onChange
   );
 }
 
+/** Drag a picture onto the box, or click it to choose one. Shows the picture and its name, and can clear it. */
+function DropZone({ value, onChange, required }: { value: any; onChange: (v: any) => void; required?: boolean }) {
+  const [over, setOver] = useState(false);
+  const picked = value instanceof File ? value : null;
+  const preview = useMemo(() => (picked ? URL.createObjectURL(picked) : typeof value === "string" && value ? value : ""), [picked, value]);
+  const take = (file?: File | null) => { if (file && /^image\/(jpeg|png|webp)$/.test(file.type)) onChange(file); };
+  return (
+    <label onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}
+      className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed p-4 text-sm transition focus-within:ring-2 ${over ? "border-[var(--brand)] bg-[var(--brand)]/10" : "border-line hover:border-slate-400"}`}>
+      {preview ? <img src={preview} alt="" className="size-16 rounded-lg object-cover" /> : <span aria-hidden="true" className="grid size-16 place-items-center rounded-lg bg-slate-100 text-2xl text-slate-400">+</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{picked ? picked.name : "Drop a picture here, or click to choose"}</span>
+        <span className="block text-slate-500">JPEG, PNG or WebP</span>
+      </span>
+      <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" required={required && !preview} onChange={(e) => take(e.target.files?.[0])} />
+    </label>
+  );
+}
+
 /** The browser's own colour picker (every colour, not a short list), with the hex code beside it. */
 function ColorPicker({ value, onChange, label: what, fallback }: { value: any; onChange: (v: string) => void; label: string; fallback: string }) {
   const hex = /^#[0-9a-f]{6}$/i.test(value ?? "") ? String(value) : fallback;
@@ -498,9 +518,7 @@ function Control({ field, value, onChange }: { field: Field; value: any; onChang
   if (type === "text" && /(^|_)(phone|whatsapp|mobile)/.test(field.name)) return <PhoneInput value={value} onChange={onChange} required={field.required} label={nameOf(field)} />;
   if (type === "checks") return <Checks field={field} value={value} onChange={onChange} />;
   if (type === "color") return <ColorPicker value={value} onChange={onChange} label={nameOf(field)} fallback={String(field.default ?? "#0f4c81")} />;
-  if (type === "file")
-    return <input className="input" type="file" accept="image/jpeg,image/png,image/webp" required={field.required}
-      onChange={(e) => onChange(e.target.files?.[0])} />;
+  if (type === "file") return <DropZone value={value} required={field.required} onChange={onChange} />;
   if (type === "ref" || type === "multiref") return <RefSelect field={field} value={value} onChange={onChange} />;
   if (type === "select")
     return (

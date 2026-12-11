@@ -13,6 +13,15 @@ def fresh(user):
     return User.objects.get(pk=user.pk)  # a real request loads the hotel again each time
 
 
+def test_hotel_is_told_when_suspended_without_the_reason(two_hotels, monkeypatch):
+    from apps.notifications import email
+    sent = []
+    monkeypatch.setattr(email.send_email_task, "delay", lambda *a, **k: sent.append(a))
+    palm = two_hotels[0]
+    as_user(two_hotels[4]).post(f"/api/v1/tenants/{palm.pk}/suspend/", {"reason": "Secret internal reason"}, format="json")
+    assert sent and all("Secret internal reason" not in str(m) for m in sent) and any("suspended" in m[1].lower() for m in sent)
+
+
 def test_suspend_needs_a_reason_and_cuts_the_hotel_off(two_hotels):
     palm, owner, reef, reef_owner, admin = two_hotels
     c = as_user(admin)

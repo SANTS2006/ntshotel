@@ -60,6 +60,9 @@ def check(tenant, *, user, request=None):
         row.status = "invalid"
     row.checked_at = timezone.now()
     row.save(update_fields=["status", "checked_at", "updated_at"])
+    if row.status == "invalid":
+        from .billing import _tell
+        _tell(tenant, "Your Monime connection needs attention", "<p>The platform could not use your Monime credentials. Online payments may fail until they are updated.</p>")
     log_action("tenant.monime_credentials_checked", request=request, user=user, tenant=tenant, resource=tenant, new={"status": row.status})
     return row
 

@@ -35,6 +35,21 @@ def test_upgrade_is_prorated_invoiced_and_starts_only_when_paid(two_hotels):
     assert sub.plan_id == big.pk and sub.price == 200
 
 
+def test_other_currency_or_interval_switches_at_renewal_without_proration(two_hotels):
+    palm, owner, *_ = two_hotels
+    a = make("a", 100)
+    b = Plan.objects.create(name="Yearly", code="yearly", price=900, currency="USD", interval="yearly", trial_days=0)
+    sub = billing.assign_plan(palm, a)
+    r = as_user(owner).post("/api/v1/hotel/billing/plans/", {"plan": str(b.pk), "confirm": True}, format="json")
+    assert r.status_code == 200 and r.data["direction"] == "at_renewal" and r.data["invoice"] is None
+    sub.period_end = timezone.localdate()
+    sub.save()
+    billing.run_cycle()
+    sub.refresh_from_db()
+    assert sub.plan_id == b.pk and (sub.period_end - sub.period_start).days >= 365
+    assert BillingInvoice.objects.get(subscription=sub).currency == "USD"
+
+
 def test_downgrade_checks_usage_and_waits_for_renewal(two_hotels):
     palm, owner, *_ = two_hotels
     big, small = make("big", 200), make("small", 100, max_branches=1)

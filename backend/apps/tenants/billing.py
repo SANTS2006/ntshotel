@@ -260,6 +260,10 @@ def apply_price_change(change):
 
 
 def retire(plan, *, archive, user):
+    if archive:
+        for sub in subscribers(plan):
+            _tell(sub.tenant, f"The {plan.name} plan is being retired",
+                  "<p>It is no longer offered to new hotels. Your subscription and price continue as they are. The platform may offer you a move to another plan.</p>")
     plan.is_active = False
     plan.archived_at = timezone.now() if archive else None
     plan.save(update_fields=["is_active", "archived_at", "updated_at"])
@@ -383,10 +387,10 @@ def plan_change_quote(sub, plan, today=None):
     if plan.pk == sub.plan_id:
         raise ValidationError({"plan": "You are already on this plan."})
     sellable(plan)
-    if plan.currency != sub.plan.currency or plan.interval != sub.plan.interval:
-        raise ValidationError({"plan": "This plan bills in a different currency or interval. Ask the platform to move you at renewal."})
-    now_price, up = sub.price, plan.price > sub.price
-    quote = {"direction": "upgrade" if up else "downgrade", "currency": plan.currency, "new_price": plan.price, "current_price": now_price}
+    same_terms = plan.currency == sub.plan.currency and plan.interval == sub.plan.interval
+    now_price = sub.price
+    up = same_terms and plan.price > sub.price  # prices in another currency or interval cannot be prorated: those switch at renewal
+    quote = {"direction": "upgrade" if up else "downgrade" if same_terms else "at_renewal", "currency": plan.currency, "new_price": plan.price, "current_price": now_price}
     if up:
         total = max((sub.period_end - sub.period_start).days, 1)
         left = 0 if sub.status == Subscription.Status.TRIALING else max((sub.period_end - today).days, 0)
@@ -406,7 +410,7 @@ def change_plan(sub, plan, *, user=None):
     """Upgrade: an invoice for the prorated difference, and the new plan starts once it is paid. Downgrade: checked against
     what the hotel uses today, then started at renewal. Nothing is ever deleted."""
     quote = plan_change_quote(sub, plan)
-    if quote["direction"] == "downgrade":
+    if quote["direction"] != "upgrade":
         if quote["blockers"]:
             raise ValidationError({"plan": "You cannot move down yet: " + "; ".join(quote["blockers"]) + ". Reduce them first; nothing is deleted for you."})
         sub.next_plan = plan

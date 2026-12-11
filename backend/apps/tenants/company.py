@@ -9,6 +9,26 @@ from apps.audit_logs.service import log_action
 
 from .models import CompanyStatusHistory, Tenant
 
+MESSAGE = {
+    "suspended": ("Your hotel has been suspended", "Your hotel's system is unavailable to staff and guests. Please contact the platform."),
+    "activated": ("Your hotel is active again", "Your hotel's system is open again for staff and guests."),
+    "deleted": ("Your hotel has been removed", "Your hotel has been removed from the platform. Please contact the platform if this is unexpected."),
+    "restored": ("Your hotel has been restored", "Your hotel has been restored and is open again."),
+    "deactivated": ("Your hotel has been deactivated", "Your hotel's system is unavailable. Please contact the platform."),
+}
+
+
+def announce(tenant, action):
+    """Tell the hotel's contact address and its administrators. The reason stays private, so it is not in the message."""
+    from apps.notifications.email import platform_branded, send_email
+    title, text = MESSAGE[action]
+    emails = {tenant.contact_email, *User.objects.filter(tenant=tenant, is_active=True, is_customer=False, branch__isnull=True, role__code="tenant_admin").values_list("email", flat=True)} - {""}
+    for to in emails:
+        try:
+            send_email(to, f"{title} - {tenant.name}", platform_branded(title, f"<p>{text}</p>"))
+        except Exception:  # noqa: BLE001 - a mail failure never undoes the change
+            pass
+
 S = Tenant.Status
 ALLOWED = {  # where each move may start
     S.SUSPENDED: (S.ACTIVE, S.DEACTIVATED),
@@ -40,4 +60,5 @@ def change_status(tenant, new, *, reason, user, request=None):
             revoke_sessions(person)
     action = {S.ACTIVE: "restored" if old == S.DELETED else "activated", S.SUSPENDED: "suspended", S.DELETED: "deleted", S.DEACTIVATED: "deactivated"}[new]
     log_action(f"tenant.{action}", request=request, user=user, tenant=tenant, resource=tenant, previous={"status": old}, new={"status": new, "reason": reason[:300]})
+    announce(tenant, action)
     return tenant

@@ -12,7 +12,7 @@ function ChangePlan({ onDone }: { onDone: () => void }) {
     setMsg("");
     try {
       const r = await post("hotel/billing/plans/", { plan: plan.id, confirm: true });
-      setMsg(r.direction === "downgrade" ? `You will move to ${plan.name} on ${r.takes_effect}.` : r.invoice ? "An invoice for the difference has been added above. The new plan starts when it is paid." : `You are now on ${plan.name}.`);
+      setMsg(r.direction !== "upgrade" ? `You will move to ${plan.name} on ${r.takes_effect}.` : r.invoice ? "An invoice for the difference has been added above. The new plan starts when it is paid." : `You are now on ${plan.name}.`);
       reload(); onDone();
     } catch (e: any) { setMsg(e.message ?? "Could not change the plan."); }
   };
@@ -27,9 +27,9 @@ function ChangePlan({ onDone }: { onDone: () => void }) {
             <p>{p.currency} {Number(p.price).toLocaleString()} {p.interval}</p>
             <p className="text-slate-500">{p.max_rooms ?? "Any number of"} rooms · {p.max_branches ?? "any number of"} branches · {p.max_staff ?? "any number of"} staff</p>
             {p.quote?.direction === "upgrade" && <p>Pay {p.currency} {Number(p.quote.amount).toLocaleString()} now for the {p.quote.days_left} days left.</p>}
-            {p.quote?.direction === "downgrade" && <p>{p.quote.blockers?.length ? `Not yet: ${p.quote.blockers.join("; ")}.` : `Starts at renewal on ${p.quote.takes_effect}.`}</p>}
+            {p.quote?.direction !== "upgrade" && p.quote?.direction && <p>{p.quote.blockers?.length ? `Not yet: ${p.quote.blockers.join("; ")}.` : `Starts at renewal on ${p.quote.takes_effect}.`}</p>}
             {p.quote?.unavailable && <p className="text-slate-500">{p.quote.unavailable}</p>}
-            {!p.current && p.quote && !p.quote.unavailable && !p.quote.blockers?.length && <Button className="mt-auto" onClick={() => go(p)}>{p.quote.direction === "upgrade" ? "Upgrade" : "Move down"}</Button>}
+            {!p.current && p.quote && !p.quote.unavailable && !p.quote.blockers?.length && <Button className="mt-auto" onClick={() => go(p)}>{p.quote.direction === "upgrade" ? "Upgrade" : p.quote.direction === "downgrade" ? "Move down" : "Switch at renewal"}</Button>}
           </div>
         ))}
       </div>
