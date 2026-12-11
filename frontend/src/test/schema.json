@@ -4895,6 +4895,53 @@
                 }
             }
         },
+        "/api/v1/hotel/billing/cycle/": {
+            "post": {
+                "operationId": "v1_hotel_billing_cycle_create",
+                "description": "Pay a monthly plan once a year at its annual price, or back to monthly, from the next invoice.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CycleInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CycleInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CycleInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/hotel/billing/invoices/{id}/pay/": {
             "post": {
                 "operationId": "v1_hotel_billing_invoices_pay_create",
@@ -10677,7 +10724,7 @@
         "/api/v1/platform/deleted-hotels/": {
             "get": {
                 "operationId": "v1_platform_deleted_hotels_list",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "name": "page",
@@ -10721,7 +10768,7 @@
             },
             "post": {
                 "operationId": "v1_platform_deleted_hotels_create",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "tags": [
                     "v1"
                 ],
@@ -10767,7 +10814,7 @@
         "/api/v1/platform/deleted-hotels/{id}/": {
             "get": {
                 "operationId": "v1_platform_deleted_hotels_retrieve",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -10803,7 +10850,7 @@
             },
             "patch": {
                 "operationId": "v1_platform_deleted_hotels_partial_update",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -10860,7 +10907,7 @@
         "/api/v1/platform/deleted-hotels/{id}/activate/": {
             "post": {
                 "operationId": "v1_platform_deleted_hotels_activate_create",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -10898,7 +10945,7 @@
         "/api/v1/platform/deleted-hotels/{id}/deactivate/": {
             "post": {
                 "operationId": "v1_platform_deleted_hotels_deactivate_create",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -10994,7 +11041,7 @@
         "/api/v1/platform/deleted-hotels/{id}/history/": {
             "get": {
                 "operationId": "v1_platform_deleted_hotels_history_retrieve",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -11165,7 +11212,7 @@
         "/api/v1/platform/deleted-hotels/{id}/monime-credentials/check/": {
             "post": {
                 "operationId": "v1_platform_deleted_hotels_monime_credentials_check_create",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -11297,10 +11344,69 @@
                 }
             }
         },
+        "/api/v1/platform/deleted-hotels/{id}/purge/": {
+            "post": {
+                "operationId": "v1_platform_deleted_hotels_purge_create",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this tenant.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurgeInput"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurgeInput"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurgeInput"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/platform/deleted-hotels/{id}/restore/": {
             "post": {
                 "operationId": "v1_platform_deleted_hotels_restore_create",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -11358,7 +11464,7 @@
         "/api/v1/platform/deleted-hotels/{id}/suspend/": {
             "post": {
                 "operationId": "v1_platform_deleted_hotels_suspend_create",
-                "description": "The deleted hotels, for restoring.",
+                "description": "The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure.",
                 "parameters": [
                     {
                         "in": "path",
@@ -12161,8 +12267,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "additionalProperties": {}
+                                    "$ref": "#/components/schemas/Plan"
                                 }
                             }
                         },
@@ -12200,6 +12305,45 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Plan"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/platform/plans/{id}/subscribers/": {
+            "get": {
+                "operationId": "v1_platform_plans_subscribers_retrieve",
+                "description": "The hotels on this plan, with what each pays and until when.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "A UUID string identifying this plan.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "jwtAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
                                 }
                             }
                         },
@@ -23051,6 +23195,25 @@
                     "reason"
                 ]
             },
+            "CycleEnum": {
+                "enum": [
+                    "monthly",
+                    "yearly"
+                ],
+                "type": "string",
+                "description": "* `monthly` - monthly\n* `yearly` - yearly"
+            },
+            "CycleInput": {
+                "type": "object",
+                "properties": {
+                    "cycle": {
+                        "$ref": "#/components/schemas/CycleEnum"
+                    }
+                },
+                "required": [
+                    "cycle"
+                ]
+            },
             "Dashboard": {
                 "type": "object",
                 "properties": {
@@ -28960,6 +29123,12 @@
                         "format": "decimal",
                         "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$"
                     },
+                    "annual_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+                        "nullable": true
+                    },
                     "currency": {
                         "type": "string",
                         "maxLength": 3
@@ -28985,6 +29154,12 @@
                         "nullable": true
                     },
                     "max_staff": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "nullable": true
+                    },
+                    "max_storage_mb": {
                         "type": "integer",
                         "maximum": 2147483647,
                         "minimum": 0,
@@ -29584,6 +29759,10 @@
                     "currency": {
                         "type": "string",
                         "readOnly": true
+                    },
+                    "billing_interval": {
+                        "type": "string",
+                        "maxLength": 10
                     },
                     "cancel_at_period_end": {
                         "type": "boolean"
@@ -30223,6 +30402,12 @@
                         "format": "decimal",
                         "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$"
                     },
+                    "annual_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+                        "nullable": true
+                    },
                     "currency": {
                         "type": "string",
                         "maxLength": 3
@@ -30248,6 +30433,12 @@
                         "nullable": true
                     },
                     "max_staff": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "nullable": true
+                    },
+                    "max_storage_mb": {
                         "type": "integer",
                         "maximum": 2147483647,
                         "minimum": 0,
@@ -31163,6 +31354,28 @@
                 ],
                 "type": "string",
                 "description": "* `requested` - Requested\n* `approved` - Approved\n* `rejected` - Rejected\n* `partial` - Partial\n* `received` - Received"
+            },
+            "PurgeInput": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "password": {
+                        "type": "string",
+                        "writeOnly": true
+                    },
+                    "confirm_slug": {
+                        "type": "string",
+                        "maxLength": 60
+                    }
+                },
+                "required": [
+                    "confirm_slug",
+                    "password",
+                    "reason"
+                ]
             },
             "QRCode": {
                 "type": "object",
@@ -34290,6 +34503,10 @@
                     "currency": {
                         "type": "string",
                         "readOnly": true
+                    },
+                    "billing_interval": {
+                        "type": "string",
+                        "maxLength": 10
                     },
                     "cancel_at_period_end": {
                         "type": "boolean"

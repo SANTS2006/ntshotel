@@ -1,3 +1,4 @@
+from apps.core.phone import PhoneField
 from rest_framework import serializers
 
 from .models import Branch, Department, Plan, Tenant
@@ -15,7 +16,7 @@ class TenantSerializer(serializers.ModelSerializer):
 class TenantOnboardSerializer(TenantSerializer):
     admin_name = serializers.CharField(write_only=True, max_length=200)
     admin_email = serializers.EmailField(write_only=True)
-    admin_phone = serializers.CharField(write_only=True, required=False, allow_blank=True, max_length=30)
+    admin_phone = PhoneField(write_only=True, required=False, allow_blank=True, max_length=30)
     slug = serializers.SlugField(required=False, max_length=63)
     plan = serializers.SlugRelatedField(slug_field="code", queryset=Plan.objects.filter(is_active=True, archived_at__isnull=True), write_only=True, required=False)
 

@@ -192,8 +192,22 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
         return Response([{"from": r.from_status, "to": r.to_status, "reason": r.reason, "by": r.by.email if r.by else "", "at": r.created_at} for r in rows])
 
 
+class PurgeInput(serializers.Serializer):
+    reason = serializers.CharField(max_length=300)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    confirm_slug = serializers.CharField(max_length=60)
+
+
 class DeletedTenantViewSet(TenantViewSet):
-    """The deleted hotels, for restoring."""
+    """The deleted hotels, for restoring or, much later and only by a super administrator, permanent erasure."""
+
+    @extend_schema(request=PurgeInput, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="purge")
+    def purge(self, request, pk=None):
+        d = PurgeInput(data=request.data)
+        d.is_valid(raise_exception=True)
+        from . import company
+        return Response(company.purge(self.get_object(), user=request.user, request=request, **d.validated_data))
 
     def get_queryset(self):
         return Tenant.objects.filter(status=Tenant.Status.DELETED).order_by("-deleted_at")

@@ -101,6 +101,14 @@ class RoomImage(TenantOwnedModel):
     image = models.ImageField(upload_to="rooms", validators=[validate_image_upload])
     caption = models.CharField(max_length=200, blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
+    size_bytes = models.PositiveBigIntegerField(default=0)  # counted against the plan's picture storage
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.image:
+            from apps.tenants.billing import check_storage
+            self.size_bytes = getattr(self.image, "size", 0) or 0
+            check_storage(self.tenant, self.size_bytes)
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["sort_order", "created_at"]

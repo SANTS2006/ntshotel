@@ -53,6 +53,7 @@ class Tenant(BaseModel):
     status_reason = models.CharField(max_length=300, blank=True)  # private: never shown to the public
     status_changed_at = models.DateTimeField(null=True, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    purged_at = models.DateTimeField(null=True, blank=True)  # personal details permanently erased; the hotel can no longer be restored
     # Feature switches / config (restaurant on/off, housekeeping inspection required, ...)
     settings = models.JSONField(default=dict, blank=True)
 
@@ -104,6 +105,14 @@ class HotelPhoto(TenantOwnedModel):
     image = models.ImageField(upload_to="hotel-photos", validators=[validate_image_upload])
     caption = models.CharField(max_length=200, blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
+    size_bytes = models.PositiveBigIntegerField(default=0)  # counted against the plan's picture storage
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.image:
+            from apps.tenants.billing import check_storage
+            self.size_bytes = getattr(self.image, "size", 0) or 0
+            check_storage(self.tenant, self.size_bytes)
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["sort_order", "created_at"]
@@ -170,9 +179,15 @@ class Plan(BaseModel):
     max_rooms = models.PositiveIntegerField(null=True, blank=True)
     max_branches = models.PositiveIntegerField(null=True, blank=True)
     max_staff = models.PositiveIntegerField(null=True, blank=True)
+    max_storage_mb = models.PositiveIntegerField(null=True, blank=True)  # pictures on the website and rooms
+    annual_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a monthly plan's price for paying 12 months at once
     features = models.JSONField(default=list, blank=True)  # codes from FEATURES
     is_active = models.BooleanField(default=True)
     archived_at = models.DateTimeField(null=True, blank=True)
+
+    def price_for(self, cycle):
+        """The price for one billing cycle: the annual price when paying yearly on a monthly plan."""
+        return self.annual_price if cycle == "yearly" and self.interval == "monthly" and self.annual_price is not None else self.price
 
     class Meta:
         ordering = ["price", "name"]
@@ -202,11 +217,16 @@ class Subscription(BaseModel):
     trial_ends_at = models.DateField(null=True, blank=True)
     price_override = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a negotiated price
     agreed_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # the plan's price when they joined
+    billing_interval = models.CharField(max_length=10, blank=True)  # "yearly" when a monthly plan is paid annually; empty follows the plan
     pending_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # a price rise they were told of
     pending_from = models.DateField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
     next_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")  # a downgrade waiting for renewal
     notes = models.CharField(max_length=300, blank=True)
+
+    @property
+    def cycle(self):
+        return self.billing_interval or self.plan.interval
 
     @property
     def price(self):

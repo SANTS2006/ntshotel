@@ -12,3 +12,6 @@ class Config(AppConfig):
         from rest_framework.fields import empty
 
         serializers.BooleanField.default_empty_html = empty
+
+        from .phone import install
+        install()

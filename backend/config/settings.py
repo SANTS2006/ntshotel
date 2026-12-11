@@ -175,6 +175,7 @@ GOOGLE_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="") or env("GOOGLE_CLIE
 MONIME_ACCESS_TOKEN = env("MONIME_ACCESS_TOKEN", default="")
 MONIME_SPACE_ID = env("MONIME_SPACE_ID", default="")
 MONIME_WEBHOOK_SECRET = env("MONIME_WEBHOOK_SECRET", default="")
+PURGE_AFTER_DAYS = env.int("PURGE_AFTER_DAYS", default=30)  # how long a deleted hotel waits before it can be permanently erased
 MONIME_CREDENTIALS_KEY = env("MONIME_CREDENTIALS_KEY", default="")  # a Fernet key: encrypts hotels' own Monime credentials at rest
 
 # --- Auth

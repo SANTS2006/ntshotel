@@ -9,6 +9,7 @@ import type { Row } from "../lib/api";
 import { useAuth, websiteOf } from "../lib/auth";
 import { Button, ErrorNote, Form, Notice, buttonClass, useData } from "../components/ui";
 import { GoogleButton } from "../components/GoogleButton";
+import { Unavailable } from "./Unavailable";
 
 const signIn = (hotel: string) => (hotel ? `/login?hotel=${encodeURIComponent(hotel)}` : "/login");
 
@@ -16,6 +17,18 @@ const signIn = (hotel: string) => (hotel ? `/login?hotel=${encodeURIComponent(ho
 function useHotelName(slug: string) {
   return useData<{ name?: string }>(slug && slug !== "platform" ? `public/hotels/${encodeURIComponent(slug)}/` : null).data?.name;
 }
+
+/** A hotel that is suspended or removed shows its unavailable page instead of its sign-in and password screens. */
+function HotelGate({ children }: { children: ReactNode }) {
+  const slug = useSearchParams()[0].get("hotel") ?? "";
+  const { data } = useData<{ unavailable?: "suspended" | "deleted"; name?: string; contact_email?: string; contact_phone?: string }>(slug && slug !== "platform" ? `public/hotels/${encodeURIComponent(slug)}/` : null);
+  if (data?.unavailable) return <Unavailable kind={data.unavailable} name={data.name} email={data.contact_email} phone={data.contact_phone} />;
+  return <>{children}</>;
+}
+
+export const Login = () => <HotelGate><LoginForm /></HotelGate>;
+export const ForgotPassword = () => <HotelGate><ForgotPasswordForm /></HotelGate>;
+export const ResetPassword = () => <HotelGate><ResetPasswordForm /></HotelGate>;
 
 /** `hotel` is the web code of the hotel this form belongs to; empty or "platform" means NTS Hospitality Hub itself. */
 type Swap = { text: string; label: string; to: string };
@@ -108,7 +121,7 @@ function RegisterForm({ slug, name, onDone }: { slug: string; name?: string; onD
   );
 }
 
-export function Login() {
+function LoginForm() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -195,7 +208,7 @@ export function Activate() {
   );
 }
 
-export function ForgotPassword() {
+function ForgotPasswordForm() {
   const [params] = useSearchParams();
   const [message, setMessage] = useState("");
   const hotel = params.get("hotel") ?? "";
@@ -212,7 +225,7 @@ export function ForgotPassword() {
   );
 }
 
-export function ResetPassword() {
+function ResetPasswordForm() {
   const [params] = useSearchParams();
   const { forget } = useAuth();
   const [message, setMessage] = useState("");

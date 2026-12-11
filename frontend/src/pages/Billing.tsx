@@ -4,6 +4,25 @@ import { useEffect, useState } from "react";
 import { Badge, Button, ErrorNote, PageHeader, Skeleton, Stat, StatStrip, Table, useData } from "../components/ui";
 import { download, post, type Row } from "../lib/api";
 
+/** Monthly or yearly payment for a plan that has both prices. The change starts with the next invoice. */
+function CycleChoice({ plan, sub, onDone }: { plan: Row; sub: Row; onDone: () => void }) {
+  const [msg, setMsg] = useState("");
+  const yearly = sub.billing_interval === "yearly";
+  const saving = Number(plan.price) * 12 - Number(plan.annual_price);
+  const go = async (cycle: string) => {
+    try { await post("hotel/billing/cycle/", { cycle }); setMsg(cycle === "yearly" ? "You will pay once a year from your next invoice." : "You will pay monthly from your next invoice."); onDone(); }
+    catch (e: any) { setMsg(e.message ?? "Could not change how you pay."); }
+  };
+  return (
+    <section className="card space-y-2 !p-5 text-sm">
+      <h2 className="font-semibold">How you pay</h2>
+      <p>{yearly ? `You pay ${plan.currency} ${Number(plan.annual_price).toLocaleString()} once a year.` : `You pay ${plan.currency} ${Number(plan.price).toLocaleString()} each month. Paying yearly costs ${plan.currency} ${Number(plan.annual_price).toLocaleString()}${saving > 0 ? `, which saves ${plan.currency} ${saving.toLocaleString()}` : ""}.`}</p>
+      <Button variant="secondary" onClick={() => go(yearly ? "monthly" : "yearly")}>{yearly ? "Pay monthly instead" : "Pay yearly instead"}</Button>
+      {msg && <p role="status" className="text-slate-600">{msg}</p>}
+    </section>
+  );
+}
+
 function ChangePlan({ onDone }: { onDone: () => void }) {
   const { data, reload } = useData<Row>("hotel/billing/plans/");
   const [msg, setMsg] = useState("");
@@ -25,7 +44,7 @@ function ChangePlan({ onDone }: { onDone: () => void }) {
           <div key={p.id} className="card flex flex-col gap-2 !p-4 text-sm">
             <p className="font-semibold">{p.name}{p.current && " (yours)"}</p>
             <p>{p.currency} {Number(p.price).toLocaleString()} {p.interval}</p>
-            <p className="text-slate-500">{p.max_rooms ?? "Any number of"} rooms · {p.max_branches ?? "any number of"} branches · {p.max_staff ?? "any number of"} staff</p>
+            <p className="text-slate-500">{p.max_rooms ?? "Any number of"} rooms · {p.max_branches ?? "any number of"} branches · {p.max_staff ?? "any number of"} staff · {p.max_storage_mb ?? "any amount of"} MB of pictures</p>
             {p.quote?.direction === "upgrade" && <p>Pay {p.currency} {Number(p.quote.amount).toLocaleString()} now for the {p.quote.days_left} days left.</p>}
             {p.quote?.direction !== "upgrade" && p.quote?.direction && <p>{p.quote.blockers?.length ? `Not yet: ${p.quote.blockers.join("; ")}.` : `Starts at renewal on ${p.quote.takes_effect}.`}</p>}
             {p.quote?.unavailable && <p className="text-slate-500">{p.quote.unavailable}</p>}
@@ -70,11 +89,12 @@ export function HotelBilling() {
         <Stat title="Paid up to" value={sub.period_end} hint={sub.trial_ends_at ? `Free trial until ${sub.trial_ends_at}` : undefined} />
         <Stat title="Unpaid" value={`${plan.currency} ${Number(sub.unpaid).toLocaleString()}`} />
       </StatStrip>
+      {plan.interval === "monthly" && plan.annual_price != null && sub.price_override == null && <CycleChoice plan={plan} sub={sub} onDone={reload} />}
       <section className="card space-y-4 !p-5">
         <h2 className="font-semibold">Usage against your plan</h2>
-        {(["rooms", "branches", "staff"] as const).map((k) => (
+        {(["rooms", "branches", "staff", "storage_mb"] as const).map((k) => (
           <div key={k}>
-            <div className="mb-1 flex justify-between text-sm"><span className="capitalize">{k === "staff" ? "Staff accounts" : k}</span><span>{sub.usage[k]} of {sub.limits[k] ?? "no limit"}</span></div>
+            <div className="mb-1 flex justify-between text-sm"><span className="capitalize">{k === "staff" ? "Staff accounts" : k === "storage_mb" ? "Picture storage (MB)" : k}</span><span>{sub.usage[k]} of {sub.limits[k] ?? "no limit"}</span></div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label={k} aria-valuenow={sub.usage[k]} aria-valuemax={sub.limits[k] ?? undefined}>
               <div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${bar(sub.usage[k], sub.limits[k])}%` }} />
             </div>

@@ -52,14 +52,18 @@ class PlanSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Plan
-        fields = ["id", "name", "code", "description", "price", "currency", "interval", "trial_days", "max_rooms", "max_branches",
-                  "max_staff", "features", "is_active", "status", "hotels"]
+        fields = ["id", "name", "code", "description", "price", "annual_price", "currency", "interval", "trial_days", "max_rooms", "max_branches",
+                  "max_staff", "max_storage_mb", "features", "is_active", "status", "hotels"]
         read_only_fields = ["id", "hotels", "status"]
 
     def validate(self, attrs):
         # a price is changed through change-price, which keeps the history and protects hotels already on the plan
         if self.instance and any(k in attrs and attrs[k] != getattr(self.instance, k) for k in ("price", "currency", "interval")):
             raise serializers.ValidationError({"price": "Use Change price to change the price, currency or billing interval."})
+        if attrs.get("annual_price") is not None and (attrs.get("interval") or (self.instance.interval if self.instance else "monthly")) != "monthly":
+            raise serializers.ValidationError({"annual_price": "An annual price belongs on a monthly plan."})
+        if attrs.get("annual_price") is not None and attrs["annual_price"] < 0:
+            raise serializers.ValidationError({"annual_price": "A price cannot be negative."})
         for key in ("price",):
             if key in attrs and attrs[key] < 0:
                 raise serializers.ValidationError({key: "A price cannot be negative."})
@@ -127,6 +131,16 @@ class PlanViewSet(viewsets.ModelViewSet):
         return Response(PlanSerializer(plan).data)
 
     @extend_schema(request=None, responses=dict)
+    @extend_schema(responses={200: dict})
+    @action(detail=True, methods=["get"])
+    def subscribers(self, request, pk=None):
+        """The hotels on this plan, with what each pays and until when."""
+        plan = self.get_object()
+        return Response({"plan": plan.name, "currency": plan.currency, "hotels": [
+            {"id": str(s.tenant_id), "hotel": s.tenant.name, "slug": s.tenant.slug, "hotel_status": s.tenant.status, "subscription": s.status,
+             "cycle": s.cycle, "price": str(s.price), "negotiated": s.price_override is not None, "period_end": s.period_end, "trial_ends_at": s.trial_ends_at}
+            for s in billing.subscribers(plan).order_by("tenant__name")]})
+
     @action(detail=True, methods=["get"], url_path="price-history")
     def price_history(self, request, pk=None):
         rows = self.get_object().price_changes.select_related("changed_by")
@@ -190,7 +204,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         return billing.usage(obj.tenant)
 
     def get_limits(self, obj) -> dict:
-        return {k: getattr(obj.plan, f"max_{k}") for k in ("rooms", "branches", "staff")}
+        return {k: getattr(obj.plan, f"max_{k}") for k in billing.COUNTED}
 
     def get_unpaid(self, obj) -> str:
         from django.db.models import Sum
@@ -199,7 +213,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Subscription
         fields = ["id", "tenant", "hotel", "plan", "plan_name", "status", "period_start", "period_end", "trial_ends_at", "price",
-                  "price_override", "currency", "cancel_at_period_end", "notes", "usage", "limits", "unpaid"]
+                  "price_override", "currency", "billing_interval", "cancel_at_period_end", "notes", "usage", "limits", "unpaid"]
         read_only_fields = ["id", "hotel", "plan_name", "status", "period_start", "period_end", "trial_ends_at", "price", "currency",
                             "usage", "limits", "unpaid"]
 
@@ -432,6 +446,27 @@ class HotelPlansView(APIView):
         if not d["confirm"]:
             return Response({"quote": billing.plan_change_quote(sub, d["plan"])})
         return Response(billing.change_plan(sub, d["plan"], user=request.user))
+
+
+class CycleInput(serializers.Serializer):
+    cycle = serializers.ChoiceField(choices=["monthly", "yearly"])
+
+
+class HotelCycleView(APIView):
+    """Pay a monthly plan once a year at its annual price, or back to monthly, from the next invoice."""
+
+    permission_classes = PERMS
+    permission_map = {"*": ("settings.manage",)}
+    billing_portal = True
+
+    @extend_schema(request=CycleInput, responses={200: dict})
+    def post(self, request):
+        sub = getattr(request.user.tenant, "subscription", None)
+        if not sub:
+            raise ValidationError({"detail": "No plan has been set up for this hotel yet."})
+        billing.set_cycle(sub, valid(request, CycleInput)["cycle"], user=request.user)
+        sub.refresh_from_db()
+        return Response({"cycle": sub.cycle, "price": str(sub.price)})
 
 
 class HotelInvoicePayView(APIView):

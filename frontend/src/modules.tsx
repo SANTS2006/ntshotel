@@ -17,9 +17,10 @@ const branch = ref("branch", "branches/", undefined, { help: "Needed for hotel-l
 const staffRef = (name: string, extra: Partial<Field> = {}) => ref(name, "staff/", (r) => r.full_name || r.email, extra);
 const resource = (r: Resource) => r;
 const PLAN_FIELDS: Field[] = [req("name"), req("code", { help: "A short name for the plan, like starter. It cannot be changed later." }), f("description"),
-  req("price", { type: "money" }), select("currency", "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR", { default: "SLE" }), select("interval", "monthly quarterly yearly", { default: "monthly" }),
+  req("price", { type: "money" }), f("annual_price", { type: "money", label: "Annual price", help: "Optional, for a monthly plan: what a hotel pays to settle 12 months at once. Hotels choose this on their billing page." }),
+  select("currency", "SLE USD EUR GBP NGN GHS GMD LRD GNF XOF KES UGX TZS ZAR", { default: "SLE" }), select("interval", "monthly quarterly yearly", { default: "monthly" }),
   f("trial_days", { type: "number", help: "Free days before the first invoice." }),
-  f("max_rooms", { type: "number", help: "Leave empty for no limit." }), f("max_branches", { type: "number", help: "Leave empty for no limit." }), f("max_staff", { type: "number", label: "Most staff accounts", help: "Leave empty for no limit." }),
+  f("max_rooms", { type: "number", help: "Leave empty for no limit." }), f("max_branches", { type: "number", help: "Leave empty for no limit." }), f("max_staff", { type: "number", label: "Most staff accounts", help: "Leave empty for no limit." }), f("max_storage_mb", { type: "number", label: "Picture storage (MB)", help: "Website and room pictures. Leave empty for no limit." }),
   { name: "features", type: "checks", options: ["restaurant", "events", "inventory", "payroll", "hr", "marketing"], default: [], label: "Included features" },
   f("is_active", { type: "checkbox", label: "Offered to hotels", default: true })];
 
@@ -403,7 +404,10 @@ export const RESOURCES: Resource[] = [
   resource({
     slug: "deleted-hotels", title: "Deleted hotels", group: "Platform", endpoint: "platform/deleted-hotels/", perms: ["platform"],
     columns: cols("name slug city deleted_at") .map((c) => c.key === "deleted_at" ? { key: "deleted_at", title: "Deleted" } : c),
-    actions: [{ label: "Restore", path: "restore/" }],
+    actions: [{ label: "Restore", path: "restore/" },
+      { label: "Erase permanently", path: "purge/", danger: true, fields: [
+        req("reason", { help: "Kept in the audit log." }), req("password", { type: "password", label: "Your password", help: "Super administrators only. Confirms it is you." }),
+        req("confirm_slug", { label: "Type the hotel's web code to confirm", help: "Only for hotels deleted more than 30 days ago. Personal details are erased for good; invoices, payments and the audit log are kept. This cannot be undone." })] }],
   }),
   resource({
     slug: "platform-admins", title: "Platform team", group: "Platform", endpoint: "platform/admins/", perms: ["platform"],
@@ -412,7 +416,7 @@ export const RESOURCES: Resource[] = [
   }),
   resource({
     slug: "plans", title: "Pricing plans", group: "Platform", endpoint: "platform/plans/", perms: ["platform"],
-    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff` }, ...cols("hotels status")],
+    columns: [...cols("name price currency interval"), { key: "limits", title: "Limits", render: (r) => `${r.max_rooms ?? "∞"} rooms · ${r.max_branches ?? "∞"} branches · ${r.max_staff ?? "∞"} staff · ${r.max_storage_mb ?? "∞"} MB` }, ...cols("hotels status"), { key: "subs", title: "Subscribers", render: (r) => <a className="link" href={`/app/plan-subscribers/${r.id}`}>View hotels</a> }],
     create: { label: "New plan", fields: PLAN_FIELDS },
     edit: { fields: PLAN_FIELDS.filter((x) => !["code", "price", "currency", "interval"].includes(x.name)) },
     actions: [

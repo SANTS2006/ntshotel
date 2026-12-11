@@ -13,7 +13,7 @@ from html import escape
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Sum
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -29,7 +29,8 @@ DUE_DAYS = 7
 MONTHS = {Plan.Interval.MONTHLY: 1, Plan.Interval.QUARTERLY: 3, Plan.Interval.YEARLY: 12}
 # the code folder of a view tells which feature of the plan it belongs to
 FEATURE_OF_APP = {name: name for name in FEATURES}
-LABELS = {"rooms": "rooms", "branches": "branches", "staff": "staff accounts"}
+LABELS = {"rooms": "rooms", "branches": "branches", "staff": "staff accounts", "storage_mb": "MB of pictures"}
+COUNTED = ("rooms", "branches", "staff", "storage_mb")
 
 
 def add_months(day, months):
@@ -46,7 +47,11 @@ def usage(tenant):
     from apps.accounts.models import User
     from apps.rooms.models import Room
     from .models import Branch
-    return {"rooms": Room.objects.filter(tenant=tenant).count(),
+    from apps.rooms.models import RoomImage
+    from .models import HotelPhoto
+    used = (RoomImage.objects.filter(tenant=tenant).aggregate(s=Sum("size_bytes"))["s"] or 0) + (HotelPhoto.objects.filter(tenant=tenant).aggregate(s=Sum("size_bytes"))["s"] or 0)
+    return {"storage_mb": -(-used // (1024 * 1024)),
+            "rooms": Room.objects.filter(tenant=tenant).count(),
             "branches": Branch.objects.filter(tenant=tenant).count(),
             "staff": User.objects.filter(tenant=tenant, role__isnull=False).count()}
 
@@ -64,9 +69,19 @@ def check_limit(tenant, kind):
     """Refuse to add one more room, branch or staff account than the hotel's plan allows."""
     plan = plan_of(tenant)
     cap = limit_of(plan, kind)
-    if cap is not None and usage(tenant)[kind] >= cap:
+    if kind != "storage_mb" and cap is not None and usage(tenant)[kind] >= cap:
         raise ValidationError({"detail": f"Your {plan.name} plan allows {cap} {LABELS[kind]}. "
                                          "Ask the platform to move you to a bigger plan to add more."})
+
+
+def check_storage(tenant, new_bytes):
+    """Refuse a picture that would take the hotel past the storage its plan allows."""
+    plan = plan_of(tenant)
+    cap = limit_of(plan, "storage_mb")
+    if cap is None:
+        return
+    if (usage(tenant)["storage_mb"] * 1024 * 1024) + new_bytes > cap * 1024 * 1024:
+        raise ValidationError({"detail": f"Your {plan.name} plan allows {cap} MB of pictures. Delete some pictures or move to a bigger plan to add more."})
 
 
 def feature_blocked(user, view):
@@ -182,6 +197,23 @@ def sellable(plan):
 
 
 @transaction.atomic
+def set_cycle(sub, cycle, *, user=None):
+    """Pay a monthly plan once a year at its annual price, or go back to monthly. It starts with the next invoice."""
+    if cycle not in ("monthly", "yearly"):
+        raise ValidationError({"cycle": "Choose monthly or yearly."})
+    if sub.plan.interval != "monthly" or sub.plan.annual_price is None:
+        raise ValidationError({"cycle": "This plan has no separate annual price."})
+    if sub.price_override is not None:
+        raise ValidationError({"cycle": "Your price was agreed with the platform, so it has to change the billing cycle."})
+    sub.billing_interval = "yearly" if cycle == "yearly" else ""
+    sub.agreed_price = sub.plan.price_for(sub.billing_interval)
+    sub.pending_price = sub.pending_from = None
+    sub.save()
+    record(sub.tenant, "cycle_changed", to_plan=sub.plan.name, note=cycle, by=user)
+    log_action("subscription.cycle_changed", user=user, tenant=sub.tenant, resource=sub, new={"cycle": cycle})
+    return sub
+
+
 def assign_plan(tenant, plan, *, price_override=None, start=None, notes="", user=None, admin_email=""):
     """Put a hotel on a plan, or move it. A new subscription starts a free trial (once per email address)."""
     start = start or timezone.localdate()
@@ -190,7 +222,7 @@ def assign_plan(tenant, plan, *, price_override=None, start=None, notes="", user
         if plan.pk != sub.plan_id:
             sellable(plan)
             record(tenant, "plan_changed", from_plan=sub.plan.name, to_plan=plan.name, by=user)
-            sub.agreed_price = plan.price
+            sub.agreed_price, sub.billing_interval = plan.price, ""
         sub.plan, sub.price_override, sub.notes = plan, price_override, notes or sub.notes
         sub.save()
         return sub
@@ -250,7 +282,7 @@ def apply_price_change(change):
     change.applied = True
     change.save(update_fields=["applied", "updated_at"])
     if change.apply_to_existing:
-        for sub in subscribers(plan).filter(price_override__isnull=True):
+        for sub in subscribers(plan).filter(price_override__isnull=True, billing_interval=""):  # yearly payers keep the annual price they chose
             sub.pending_price, sub.pending_from = change.new_price, change.effective_date
             sub.save(update_fields=["pending_price", "pending_from", "updated_at"])
             _tell(sub.tenant, f"The price of your {plan.name} plan is changing",
@@ -275,7 +307,7 @@ def migration_preview(old, new):
     rows = []
     for sub in subscribers(old):
         used = usage(sub.tenant)
-        blockers = [f"{used[k]} {LABELS[k]} in use, {getattr(new, f'max_{k}')} allowed" for k in ("rooms", "branches", "staff")
+        blockers = [f"{used[k]} {LABELS[k]} in use, {getattr(new, f'max_{k}')} allowed" for k in COUNTED
                     if getattr(new, f"max_{k}") is not None and used[k] > getattr(new, f"max_{k}")]
         rows.append({"tenant": str(sub.tenant_id), "hotel": sub.tenant.name, "status": sub.status, "old_price": str(sub.price), "new_price": str(new.price),
                      "currency": new.currency, "blockers": blockers, "features_lost": sorted(set(old.features or []) - set(new.features or []))})
@@ -371,7 +403,9 @@ def reconcile_payments():
 
 def apply_plan_change(sub, plan, *, kind):
     old = sub.plan
-    sub.plan, sub.agreed_price, sub.next_plan, sub.pending_price, sub.pending_from = plan, plan.price, None, None, None
+    if sub.billing_interval and not (plan.interval == "monthly" and plan.annual_price is not None):
+        sub.billing_interval = ""  # the new plan has no annual price, so it goes back to its own interval
+    sub.plan, sub.agreed_price, sub.next_plan, sub.pending_price, sub.pending_from = plan, plan.price_for(sub.billing_interval), None, None, None
     sub.save()
     record(sub.tenant, kind, from_plan=old.name, to_plan=plan.name)
     log_action(f"subscription.{kind}", tenant=sub.tenant, resource=sub, previous={"plan": old.code}, new={"plan": plan.code})
@@ -387,7 +421,7 @@ def plan_change_quote(sub, plan, today=None):
     if plan.pk == sub.plan_id:
         raise ValidationError({"plan": "You are already on this plan."})
     sellable(plan)
-    same_terms = plan.currency == sub.plan.currency and plan.interval == sub.plan.interval
+    same_terms = plan.currency == sub.plan.currency and plan.interval == sub.plan.interval and not sub.billing_interval
     now_price = sub.price
     up = same_terms and plan.price > sub.price  # prices in another currency or interval cannot be prorated: those switch at renewal
     quote = {"direction": "upgrade" if up else "downgrade" if same_terms else "at_renewal", "currency": plan.currency, "new_price": plan.price, "current_price": now_price}
@@ -397,7 +431,7 @@ def plan_change_quote(sub, plan, today=None):
         quote.update(days_left=left, period_days=total, amount=((plan.price - now_price) * left / total).quantize(Decimal("0.01")))
     else:
         used, over = usage(sub.tenant), []
-        for k in ("rooms", "branches", "staff"):
+        for k in COUNTED:
             cap = getattr(plan, f"max_{k}")
             if cap is not None and used[k] > cap:
                 over.append(f"{used[k]} {LABELS[k]} in use, {cap} allowed")
@@ -448,7 +482,7 @@ def send_reminders(today):
             _tell(t, "Your plan renews soon", f"<p>Your <b>{escape(sub.plan.name)}</b> plan renews on <b>{sub.period_end}</b>. An invoice will be sent then.</p>")
             sent += 1
         used = usage(t)
-        for kind in ("rooms", "branches", "staff"):
+        for kind in COUNTED:
             cap = getattr(sub.plan, f"max_{kind}")
             if cap and used[kind] / cap >= 0.9 and _once(t, "limit_warning", f"{kind}:{sub.plan_id}:{cap}"):
                 _tell(t, "You are near your plan limit", f"<p>You are using {used[kind]} of the {cap} {LABELS[kind]} your {escape(sub.plan.name)} plan allows. Upgrade from the billing page to add more.</p>")
@@ -474,7 +508,7 @@ def run_cycle(today=None):
             if sub.next_plan_id:  # a downgrade starts with the new period
                 apply_plan_change(sub, sub.next_plan, kind="downgraded")
             start = sub.period_end
-            end = add_months(start, MONTHS[sub.plan.interval])
+            end = add_months(start, MONTHS[sub.cycle])
             if sub.pending_price is not None and sub.pending_from and sub.pending_from <= start:
                 sub.agreed_price, sub.pending_price, sub.pending_from = sub.pending_price, None, None
             if sub.price > 0 and not BillingInvoice.objects.filter(subscription=sub, period_start=start).exists():
