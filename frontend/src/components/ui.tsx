@@ -434,8 +434,8 @@ function RefSelect({ field, value, onChange }: { field: Field; value: any; onCha
   if (field.type === "multiref") {
     const chosen: any[] = value ?? [];
     return (
-      <div className="grid max-h-56 gap-x-4 gap-y-2 overflow-y-auto rounded-xl border border-line bg-slate-50/60 p-3 text-sm sm:grid-cols-2">
-        {options.map(({ v, text }) => (
+      <SearchableList count={options.length}>{(q) => <>
+        {options.filter(({ text }) => String(text).toLowerCase().includes(q)).map(({ v, text }) => (
           <label key={v} className="flex items-center gap-2">
             <input type="checkbox" checked={chosen.includes(v)}
               onChange={(e) => onChange(e.target.checked ? [...chosen, v] : chosen.filter((c) => c !== v))} />
@@ -444,7 +444,7 @@ function RefSelect({ field, value, onChange }: { field: Field; value: any; onCha
         ))}
         {data && !options.length && <span className="text-slate-500">Nothing to choose yet.</span>}
         <ErrorNote message={error} />
-      </div>
+      </>}</SearchableList>
     );
   }
   return (
@@ -464,8 +464,8 @@ function Checks({ field, value, onChange }: { field: Field; value: any; onChange
   const chosen: string[] = value ?? [];
   const options = (field.options as string[] | undefined) ?? data ?? [];
   return (
-    <div className="grid max-h-60 gap-x-4 gap-y-2 overflow-y-auto rounded-xl border border-line bg-slate-50/60 p-3 text-sm sm:grid-cols-2">
-      {options.map((option) => (
+    <SearchableList count={options.length}>{(q) => <>
+      {options.filter((option) => label(option.replace(".", ": ")).toLowerCase().includes(q)).map((option) => (
         <label key={option} className="flex items-center gap-2">
           <input type="checkbox" checked={chosen.includes(option)}
             onChange={(e) => onChange(e.target.checked ? [...chosen, option] : chosen.filter((c) => c !== option))} />
@@ -473,6 +473,19 @@ function Checks({ field, value, onChange }: { field: Field; value: any; onChange
         </label>
       ))}
       <ErrorNote message={error} />
+    </>}</SearchableList>
+  );
+}
+
+/** A tick-list in a bordered box. With many entries a search box appears above it, and typing narrows the list. */
+function SearchableList({ count, children }: { count: number; children: (query: string) => ReactNode }) {
+  const [q, setQ] = useState("");
+  return (
+    <div className="rounded-xl border border-line bg-slate-50/60 text-sm">
+      {count > 8 && (
+        <input type="search" aria-label="Search the list" className="input !rounded-b-none !border-0 !border-b !border-line" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+      <div className="grid max-h-60 gap-x-4 gap-y-2 overflow-y-auto p-3 sm:grid-cols-2">{children(q.trim().toLowerCase())}</div>
     </div>
   );
 }
@@ -533,7 +546,7 @@ function Control({ field, value, onChange }: { field: Field; value: any; onChang
   if (type === "textarea")
     return <textarea className="input" rows={3} placeholder={placeholder} required={field.required} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
   if (type === "checkbox")
-    return <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
+    return <input type="checkbox" className="switch" checked={!!value} onChange={(e) => onChange(e.target.checked)} />;
   if (type === "weekdays")
     return (
       <div className="flex flex-wrap gap-2 text-sm">
