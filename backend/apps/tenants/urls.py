@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from . import analytics, billing_views, health, messages, pwa, website
+from . import analytics, billing_views, records, health, messages, pwa, website
 from .views import BranchViewSet, DeletedTenantViewSet, DepartmentViewSet, HotelPolicyView, HotelSettingsView, PublicTenantView, TenantViewSet
 
 router = DefaultRouter()
@@ -21,7 +21,13 @@ router.register("platform/billing-invoices", billing_views.BillViewSet, basename
 router.register("platform/contact-messages", messages.PlatformContact, basename="platform-contact-message")
 router.register("platform/feedback", messages.PlatformFeedback, basename="platform-feedback")
 
-urlpatterns = [path("platform/analytics/", analytics.AnalyticsView.as_view()),
+urlpatterns = [path("platform/records/modules/", records.ModulesView.as_view()),
+               path("platform/records/removals/", records.RemovalsView.as_view()),
+               path("platform/records/", records.RecordsView.as_view()),
+               path("platform/records/<slug:module>/<uuid:pk>/", records.RecordView.as_view()),
+               path("platform/records/<slug:module>/<uuid:pk>/remove/", records.RemoveView.as_view()),
+               path("platform/records/<slug:module>/<uuid:pk>/restore/", records.RestoreView.as_view()),
+               path("platform/analytics/", analytics.AnalyticsView.as_view()),
                path("platform/billing/run/", billing_views.RunCycleView.as_view()),
                path("hotel/billing/", billing_views.HotelBillingView.as_view()),
                path("hotel/billing/invoices/<uuid:pk>/pdf/", billing_views.HotelInvoicePdfView.as_view()),

@@ -28,7 +28,7 @@ def _account(tenant):
     account = tenant.settings.get("monime_financial_account_id")
     if not (tenant.settings.get("monime_payouts_enabled") is True and account):
         raise BookingError("Sending refunds is not enabled for this hotel. Ask the platform administrator.")
-    if not monime.is_configured():
+    if not monime.is_configured(tenant):
         raise BookingError("Monime is not configured.")
     return account
 
@@ -102,7 +102,7 @@ def _send(payout):
     """Call Monime outside any transaction. Safe to repeat inside the retry window: same Idempotency-Key."""
     account = _account(payout.tenant)
     try:
-        result = monime.create_payout(payout=payout, financial_account_id=account)
+        result = monime.create_payout(payout=payout, financial_account_id=account, tenant=payout.tenant)
     except monime.MonimeError as exc:
         if exc.definite:
             return _finish_failed(payout, "rejected_by_provider")
@@ -160,7 +160,7 @@ def sync(payout):
     if payout.status not in (RefundPayout.Status.SENDING, RefundPayout.Status.PROCESSING):
         return payout
     if payout.provider_payout_id:
-        return _apply(payout, monime.get_payout(payout.provider_payout_id))
+        return _apply(payout, monime.get_payout(payout.provider_payout_id, tenant=payout.tenant))
     if timezone.now() - payout.sent_at < RETRY_WINDOW:
         return _send(payout)
     raise BookingError("The outcome is unknown and too old to resend. Find the payout in the Monime dashboard and link it.")
@@ -170,7 +170,7 @@ def link(payout, provider_payout_id, *, user, request=None):
     """Attach the Monime payout found in the dashboard. Accepted only if Monime says it is this very refund."""
     if payout.status != RefundPayout.Status.SENDING or payout.provider_payout_id:
         raise BookingError("This refund does not need linking.")
-    result = monime.get_payout(provider_payout_id)
+    result = monime.get_payout(provider_payout_id, tenant=payout.tenant)
     if not _matches(payout, result):
         raise BookingError("That Monime payout does not belong to this refund.")
     RefundPayout.objects.filter(pk=payout.pk).update(provider_payout_id=provider_payout_id[:100],

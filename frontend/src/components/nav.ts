@@ -68,6 +68,7 @@ export function navigation(me: Me | null, can: (...codes: string[]) => boolean):
     { group: "Platform", to: "/app/analytics", label: "Analytics", icon: FileBarChart, show: platform },
     { group: "Platform", to: "/app/plan-migration", label: "Move hotels between plans", icon: Tag, show: platform },
     { group: "Platform", to: "/app/platform-withdrawals", label: "Revenue withdrawals", icon: Banknote, show: platform },
+    { group: "Platform", to: "/app/global-data", label: "Global data", icon: DatabaseBackup, show: platform },
     { group: "Platform", to: "/app/health", label: "System health", icon: Activity, show: platform },
     { group: "Platform", to: "/app/platform-pages", label: "Privacy and terms", icon: ShieldCheck, show: platform },
     { group: platform ? "Platform" : "Hotel", to: "/app/audit", label: "Audit log", icon: ScrollText, show: platform || can("audit.view") },

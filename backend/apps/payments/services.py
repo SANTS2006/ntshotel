@@ -163,7 +163,7 @@ def start_online_payment(reservation, *, user=None, request=None):
         tenant = res.tenant
         if not tenant.settings.get("online_payments_enabled"):
             raise BookingError("This hotel does not accept online payments.")
-        if not monime.is_configured():
+        if not monime.is_configured(tenant):
             raise BookingError("Online payments are not configured.")
         if res.currency not in monime.SUPPORTED_CURRENCIES:
             raise BookingError("Online payments support SLE and USD only.")
@@ -195,7 +195,7 @@ def start_online_payment(reservation, *, user=None, request=None):
     account = tenant.settings.get("monime_financial_account_id")
     session = monime.create_checkout_session(  # retry-safe: Idempotency-Key = payment id
         payment=payment, title=f"{tenant.name} booking {res.reference}", success_url=back,
-        cancel_url=f"{back}?cancelled=1", color=tenant.primary_color, financial_account_id=account)
+        cancel_url=f"{back}?cancelled=1", color=tenant.primary_color, financial_account_id=account, tenant=tenant)
     payment.provider_session_id, payment.checkout_url = session["id"], session["redirectUrl"]
     payment.financial_account_id = str(account or "")[:100]
     payment.save(update_fields=["provider_session_id", "checkout_url", "financial_account_id", "updated_at"])
@@ -208,7 +208,7 @@ def sync_monime_payment(payment):
     """Ask Monime for the truth and apply it once. Safe to call repeatedly (webhook, return page, reconciliation)."""
     if payment.provider != Payment.Provider.MONIME or not payment.provider_session_id:
         return payment
-    session = monime.get_checkout_session(payment.provider_session_id)
+    session = monime.get_checkout_session(payment.provider_session_id, tenant=payment.tenant)
     with transaction.atomic():
         res = Reservation.objects.select_for_update().select_related("tenant", "guest").get(pk=payment.reservation_id)
         payment = Payment.objects.select_for_update().get(pk=payment.pk)

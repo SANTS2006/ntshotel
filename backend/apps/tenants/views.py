@@ -22,6 +22,12 @@ from .serializers import (BranchSerializer, DepartmentSerializer, PublicTenantSe
 from .services import onboard_tenant
 
 
+class MonimeCredentialsInput(serializers.Serializer):
+    space_id = serializers.CharField(max_length=100)
+    access_token = serializers.CharField(max_length=500, write_only=True, trim_whitespace=True)
+    webhook_secret = serializers.CharField(max_length=500, write_only=True, trim_whitespace=True)
+
+
 class ReasonInput(serializers.Serializer):
     reason = serializers.CharField(max_length=300)
 
@@ -36,7 +42,7 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
         if self.action == "list":  # deleted hotels have their own list
             return qs.filter(status=Tenant.Status.DELETED) if self.request.query_params.get("deleted") else qs.exclude(status=Tenant.Status.DELETED)
         return qs
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_serializer_class(self):
         return TenantOnboardSerializer if self.action == "create" else TenantSerializer
@@ -103,6 +109,40 @@ class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upd
     @action(detail=True, methods=["post"])
     def deactivate(self, request, pk=None):
         return self._set_status(request, pk, Tenant.Status.DEACTIVATED)
+
+    def _money_staff(self, request):
+        if request.user.platform_role not in ("super", "finance"):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only a super or finance administrator may manage a hotel's Monime credentials.")
+
+    @extend_schema(request=MonimeCredentialsInput, responses={200: dict})
+    @action(detail=True, methods=["get", "post", "delete"], url_path="monime-credentials")
+    def monime_credentials(self, request, pk=None):
+        """This hotel's own Monime space. GET shows its state, never a secret; POST sets or rotates; DELETE returns the hotel to the shared account."""
+        from . import monime_creds
+        tenant = get_object_or_404(Tenant, pk=pk)
+        if request.method == "GET":
+            return Response(monime_creds.summary(tenant))
+        self._money_staff(request)
+        if request.method == "DELETE":
+            monime_creds.remove(tenant, user=request.user, request=request)
+        else:
+            s = MonimeCredentialsInput(data=request.data)
+            s.is_valid(raise_exception=True)
+            d = s.validated_data
+            monime_creds.save(tenant, space_id=d["space_id"], token=d["access_token"], webhook_secret=d["webhook_secret"], user=request.user, request=request)
+        return Response(monime_creds.summary(tenant))
+
+    @extend_schema(request=None, responses={200: dict})
+    @action(detail=True, methods=["post"], url_path="monime-credentials/check")
+    def monime_check(self, request, pk=None):
+        from . import monime_creds
+        self._money_staff(request)
+        tenant = get_object_or_404(Tenant, pk=pk)
+        if not hasattr(tenant, "monime_credentials"):
+            return Response({"error": {"code": "invalid", "detail": "This hotel uses the shared Monime account."}}, status=400)
+        monime_creds.check(tenant, user=request.user, request=request)
+        return Response(monime_creds.summary(tenant))
 
     @extend_schema(request=ReasonInput, responses=TenantSerializer)
     @action(detail=True, methods=["post"], url_path="delete")

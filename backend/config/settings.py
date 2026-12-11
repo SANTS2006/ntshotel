@@ -175,6 +175,7 @@ GOOGLE_CLIENT_ID = env("GOOGLE_OAUTH_CLIENT_ID", default="") or env("GOOGLE_CLIE
 MONIME_ACCESS_TOKEN = env("MONIME_ACCESS_TOKEN", default="")
 MONIME_SPACE_ID = env("MONIME_SPACE_ID", default="")
 MONIME_WEBHOOK_SECRET = env("MONIME_WEBHOOK_SECRET", default="")
+MONIME_CREDENTIALS_KEY = env("MONIME_CREDENTIALS_KEY", default="")  # a Fernet key: encrypts hotels' own Monime credentials at rest
 
 # --- Auth
 AUTH_USER_MODEL = "accounts.User"

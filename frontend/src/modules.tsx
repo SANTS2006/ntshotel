@@ -388,6 +388,11 @@ export const RESOURCES: Resource[] = [
         f("payouts_enabled", { type: "checkbox", label: "Hotel may send refunds from it" }),
         f("withdrawals_enabled", { type: "checkbox", label: "Hotel owner may withdraw from it" }),
       ] },
+      { label: "Own Monime space", path: "monime-credentials/", fields: [
+        req("space_id", { label: "Monime space ID" }), req("access_token", { type: "password", label: "Access token", help: "Stored encrypted and never shown again. Saving again replaces it (rotation)." }),
+        req("webhook_secret", { type: "password", label: "Webhook secret", help: "In Monime, send this hotel's webhooks to /api/v1/webhooks/monime/<the hotel's slug>/ on this system's address." })] },
+      { label: "Check Monime credentials", path: "monime-credentials/check/" },
+      { label: "Use the shared Monime account", path: "monime-credentials/", method: "DELETE", danger: true },
       { label: "Suspend", path: "suspend/", danger: true, show: (r) => r.status === "active", fields: [req("reason", { help: "Kept privately. Visitors are never told why." })] },
       { label: "Activate", path: "activate/", show: (r) => r.status !== "active" },
       { label: "Delete", path: "delete/", danger: true, fields: [req("reason", { help: "The hotel is closed to everyone and removed from this list. Its records are kept and it can be restored." })] },

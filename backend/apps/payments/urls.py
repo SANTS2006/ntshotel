@@ -13,6 +13,7 @@ router.register("invoices", views.InvoiceViewSet, basename="invoice")
 urlpatterns = [
     path("payments/monime/return/<str:reference>/", views.MonimeReturnView.as_view()),
     path("webhooks/monime/", views.MonimeWebhookView.as_view()),
+    path("webhooks/monime/<slug:slug>/", views.HotelMonimeWebhookView.as_view()),
     path("my/bookings/<uuid:pk>/pay/", views.PayMyBookingView.as_view()),
     path("my/receipts/", views.MyReceiptListView.as_view()),
     path("my/bookings/<uuid:pk>/invoice/", views.MyInvoiceView.as_view()),

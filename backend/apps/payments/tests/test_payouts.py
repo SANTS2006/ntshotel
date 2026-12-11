@@ -21,7 +21,7 @@ class FakeMonime:
     def __init__(self):
         self.sent, self.status, self.error = {}, "processing", None
 
-    def __call__(self, method, path, *, idempotency_key=None, json=None):
+    def __call__(self, method, path, *, idempotency_key=None, json=None, tenant=None):
         if self.error:
             raise self.error
         if method == "POST":

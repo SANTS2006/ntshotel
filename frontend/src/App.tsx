@@ -33,6 +33,7 @@ const GuestBookings = page(() => import("./pages/GuestSpace"), "GuestBookings");
 const GuestReceipts = page(() => import("./pages/GuestSpace"), "GuestReceipts");
 const GuestRequests = page(() => import("./pages/GuestSpace"), "GuestRequests");
 const PlatformWithdrawals = page(() => import("./pages/PlatformWithdrawals"), "PlatformWithdrawals");
+const GlobalData = page(() => import("./pages/GlobalData"), "GlobalData");
 const PlanMigration = page(() => import("./pages/PlanMigration"), "PlanMigration");
 const Analytics = page(() => import("./pages/Analytics"), "Analytics");
 const HotelBilling = page(() => import("./pages/Billing"), "HotelBilling");
@@ -116,6 +117,7 @@ export function App() {
           <Route path="health" element={<SystemHealth />} />
           <Route path="billing" element={<HotelBilling />} />
           <Route path="analytics" element={<Analytics />} />
+          <Route path="global-data" element={<GlobalData />} />
           <Route path="platform-withdrawals" element={<PlatformWithdrawals />} />
           <Route path="plan-migration" element={<PlanMigration />} />
           <Route path="withdrawals" element={<Withdrawals />} />

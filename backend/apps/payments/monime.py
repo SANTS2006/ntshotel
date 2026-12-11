@@ -25,18 +25,35 @@ class MonimeError(Exception):
         self.definite = definite
 
 
-def is_configured():
-    return bool(settings.MONIME_ACCESS_TOKEN and settings.MONIME_SPACE_ID)
+def _creds(tenant):
+    """(space, token, secret): the hotel's own if it has set them, else the shared account's."""
+    if tenant is not None:
+        from apps.tenants.monime_creds import creds_for
+        own = creds_for(tenant)
+        if own:
+            return own
+    return settings.MONIME_SPACE_ID, settings.MONIME_ACCESS_TOKEN, settings.MONIME_WEBHOOK_SECRET
+
+
+def is_configured(tenant=None):
+    space, token, _ = _creds(tenant)
+    return bool(token and space)
+
+
+def ping(tenant=None):
+    """A harmless read that only succeeds with working credentials."""
+    return _request("GET", "/financial-accounts?limit=1", tenant=tenant)
 
 
 def to_minor(amount):
     return int((Decimal(amount) * 100).to_integral_value())
 
 
-def _request(method, path, *, idempotency_key=None, json=None):
-    if not is_configured():
+def _request(method, path, *, idempotency_key=None, json=None, tenant=None):
+    if not is_configured(tenant):
         raise MonimeError("Monime is not configured.")
-    headers = {"Authorization": f"Bearer {settings.MONIME_ACCESS_TOKEN}", "Monime-Space-Id": settings.MONIME_SPACE_ID,
+    space, token, _ = _creds(tenant)
+    headers = {"Authorization": f"Bearer {token}", "Monime-Space-Id": space,
                "Monime-Version": VERSION}
     if idempotency_key:
         headers["Idempotency-Key"] = idempotency_key[:64]
@@ -53,7 +70,7 @@ def _request(method, path, *, idempotency_key=None, json=None):
     return body["result"]
 
 
-def create_checkout_session(*, payment, title, success_url, cancel_url, financial_account_id=None, color=None):
+def create_checkout_session(*, payment, title, success_url, cancel_url, financial_account_id=None, color=None, tenant=None):
     body = {
         "name": title[:150],
         "reference": payment.reference,
@@ -67,13 +84,13 @@ def create_checkout_session(*, payment, title, success_url, cancel_url, financia
         body["financialAccountId"] = financial_account_id
     if color:
         body["brandingOptions"] = {"primaryColor": color}
-    return _request("POST", "/checkout-sessions", idempotency_key=payment.id.hex, json=body)
+    return _request("POST", "/checkout-sessions", idempotency_key=payment.id.hex, json=body, tenant=tenant)
 
 
-def get_checkout_session(session_id):
+def get_checkout_session(session_id, tenant=None):
     if not session_id.replace("-", "").replace("_", "").isalnum():
         raise MonimeError("Invalid session id.")
-    return _request("GET", f"/checkout-sessions/{session_id}")
+    return _request("GET", f"/checkout-sessions/{session_id}", tenant=tenant)
 
 
 def session_total_minor(session):
@@ -85,9 +102,9 @@ def session_total_minor(session):
     return currencies.pop(), sum(int(i["price"]["value"]) * int(i.get("quantity", 1)) for i in items)
 
 
-def verify_signature(raw_body: bytes, header: str, *, now=None):
+def verify_signature(raw_body: bytes, header: str, *, now=None, secret=None):
     """HS256: base64(HMAC-SHA256(secret, f"{t}_{raw_body}")). Rejects stale/future timestamps."""
-    secret = settings.MONIME_WEBHOOK_SECRET
+    secret = secret or settings.MONIME_WEBHOOK_SECRET
     if not secret or not header:
         return False
     parts = dict(p.strip().split("=", 1) for p in header.split(",") if "=" in p)
@@ -104,17 +121,17 @@ def verify_signature(raw_body: bytes, header: str, *, now=None):
 MOMO_PROVIDERS = ("m17", "m18")  # the ids Monime's API accepts for mobile money payouts; m17 is Orange Money
 
 
-def create_payout(*, payout, financial_account_id, kind="refundPayout"):
+def create_payout(*, payout, financial_account_id, kind="refundPayout", tenant=None):
     body = {
         "amount": {"currency": payout.currency, "value": to_minor(payout.amount)},
         "destination": {"type": "momo", "providerId": payout.provider_id, "phoneNumber": payout.phone},
         "source": {"financialAccountId": financial_account_id},
         "metadata": {kind: payout.id.hex},
     }
-    return _request("POST", "/payouts", idempotency_key=payout.id.hex, json=body)
+    return _request("POST", "/payouts", idempotency_key=payout.id.hex, json=body, tenant=tenant)
 
 
-def get_payout(payout_id):
+def get_payout(payout_id, tenant=None):
     if not payout_id.replace("-", "").replace("_", "").isalnum():
         raise MonimeError("Invalid payout id.", definite=True)
-    return _request("GET", f"/payouts/{payout_id}")
+    return _request("GET", f"/payouts/{payout_id}", tenant=tenant)

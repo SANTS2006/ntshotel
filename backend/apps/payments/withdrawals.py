@@ -47,7 +47,7 @@ def account_of(tenant):
         raise BookingError("Mobile money withdrawals are available for SLE hotels only.")
     if Tenant.objects.filter(settings__monime_financial_account_id=account).exclude(pk=tenant.pk).exists():
         raise BookingError("This payment account is also set on another hotel. Ask the platform administrator.")
-    if not monime.is_configured():
+    if not monime.is_configured(tenant):
         raise BookingError("Monime is not configured.")
     return account
 
@@ -153,7 +153,7 @@ def _send(withdrawal):
         raise BookingError("The hotel's payment account has changed. Ask the platform administrator.")
     try:
         result = monime.create_payout(payout=withdrawal, financial_account_id=withdrawal.financial_account_id,
-                                      kind="withdrawal")
+                                      kind="withdrawal", tenant=withdrawal.tenant)
     except monime.MonimeError as exc:
         if exc.definite:
             return _finish_failed(withdrawal, "rejected_by_provider")
@@ -208,7 +208,7 @@ def sync(withdrawal):
     if withdrawal.status not in Withdrawal.OPEN:
         return withdrawal
     if withdrawal.provider_payout_id:
-        return _apply(withdrawal, monime.get_payout(withdrawal.provider_payout_id))
+        return _apply(withdrawal, monime.get_payout(withdrawal.provider_payout_id, tenant=withdrawal.tenant))
     if timezone.now() - withdrawal.sent_at < RETRY_WINDOW:
         return _send(withdrawal)
     raise BookingError("The outcome is unknown and too old to resend. Find the payout in the Monime dashboard and link it.")
@@ -218,7 +218,7 @@ def link(withdrawal, provider_payout_id, *, user, request=None):
     """Attach the Monime payout found in the dashboard. Accepted only if Monime says it is this very withdrawal."""
     if withdrawal.status != Withdrawal.Status.SENDING or withdrawal.provider_payout_id:
         raise BookingError("This withdrawal does not need linking.")
-    result = monime.get_payout(provider_payout_id)
+    result = monime.get_payout(provider_payout_id, tenant=withdrawal.tenant)
     if not _matches(withdrawal, result):
         raise BookingError("That Monime payout does not belong to this withdrawal.")
     Withdrawal.objects.filter(pk=withdrawal.pk).update(provider_payout_id=provider_payout_id[:100],

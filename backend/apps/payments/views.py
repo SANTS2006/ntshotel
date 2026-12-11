@@ -177,26 +177,36 @@ class MonimeWebhookView(APIView):
     authentication_classes = []
     throttle_classes = []
 
-    def post(self, request):
+    def post(self, request, slug=None):
         raw = request.body
-        if not monime.verify_signature(raw, request.headers.get("monime-signature", "")):
+        owner, secret = None, None  # a hotel with its own Monime space has its own address and its own signing secret
+        if slug:
+            from apps.tenants.models import Tenant
+            from apps.tenants.monime_creds import creds_for
+            owner = Tenant.objects.filter(slug=slug).first()
+            own = creds_for(owner) if owner else None
+            if not own:
+                return Response({"error": "unknown"}, status=404)
+            secret = own[2]
+        if not monime.verify_signature(raw, request.headers.get("monime-signature", ""), secret=secret):
             return Response({"error": "invalid signature"}, status=401)
         try:
             body = json.loads(raw)
-            event_id, name = str(body["event"]["id"])[:100], str(body["event"]["name"])[:100]
+            event_id, name = str(body["event"]["id"])[:80], str(body["event"]["name"])[:100]
+            event_id = f"{owner.slug}:{event_id}" if owner else event_id
             object_id = str(body["object"]["id"])[:100]
         except (ValueError, KeyError, TypeError):
             return Response({"error": "malformed"}, status=400)
         if WebhookEvent.objects.filter(provider="monime", event_id=event_id).exists():
             return Response({"status": "duplicate"})
         if name.startswith("checkout_session."):
-            payment = Payment.objects.filter(provider="monime", provider_session_id=object_id).first()
+            payment = Payment.objects.filter(provider="monime", provider_session_id=object_id, **({"tenant": owner} if owner else {})).first()
             if payment:
                 try:
                     services.sync_monime_payment(payment)
                 except monime.MonimeError:
                     return Response({"error": "verification unavailable"}, status=503)  # Monime will retry
-            elif (bp := BillingPayment.objects.filter(provider_session_id=object_id).first()):
+            elif not owner and (bp := BillingPayment.objects.filter(provider_session_id=object_id).first()):
                 try:
                     sync_billing_payment(bp)
                 except monime.MonimeError:
@@ -206,20 +216,20 @@ class MonimeWebhookView(APIView):
         if name.startswith("payout."):
             from apps.tenants import platform_withdrawals
             from apps.tenants.models import PlatformWithdrawal
-            pw = PlatformWithdrawal.objects.filter(provider_payout_id=object_id).first()
+            pw = None if owner else PlatformWithdrawal.objects.filter(provider_payout_id=object_id).first()
             if pw:
                 try:
                     platform_withdrawals.sync(pw)
                 except monime.MonimeError:
                     return Response({"error": "verification unavailable"}, status=503)
-            payout = RefundPayout.objects.select_related("tenant").filter(provider_payout_id=object_id).first()
+            payout = RefundPayout.objects.select_related("tenant").filter(provider_payout_id=object_id, **({"tenant": owner} if owner else {})).first()
             if payout:  # other payouts in the same Monime space are not ours to track
                 try:
                     payouts.sync(payout)
                 except monime.MonimeError:
                     return Response({"error": "verification unavailable"}, status=503)
             withdrawal = Withdrawal.objects.select_related("tenant", "requested_by") \
-                .filter(provider_payout_id=object_id).first()
+                .filter(provider_payout_id=object_id, **({"tenant": owner} if owner else {})).first()
             if withdrawal:
                 try:
                     withdrawals.sync(withdrawal)
@@ -231,6 +241,14 @@ class MonimeWebhookView(APIView):
         except IntegrityError:
             pass
         return Response({"status": "ok"})
+
+
+from drf_spectacular.utils import extend_schema as _schema, extend_schema_view as _schema_view  # noqa: E402
+
+
+@_schema_view(post=_schema(operation_id="webhooks_monime_hotel_create"))
+class HotelMonimeWebhookView(MonimeWebhookView):
+    """The same checks, for a hotel with its own Monime space: its own address and signing secret."""
 
 
 # ------------------------------------------------------------------ invoices

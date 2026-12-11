@@ -358,3 +358,41 @@ class CompanyStatusHistory(BaseModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class RecordHistory(BaseModel):
+    """Every edit, deletion and restoration the platform makes to a hotel's record: what it was, what it became, who and why.
+    Never edited or deleted."""
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="record_history")
+    module = models.CharField(max_length=40, db_index=True)
+    record_id = models.CharField(max_length=40, db_index=True)
+    label = models.CharField(max_length=200, blank=True)
+    action = models.CharField(max_length=10)  # edit, delete, restore
+    previous = models.JSONField(default=dict, blank=True)
+    new = models.JSONField(default=dict, blank=True)
+    reason = models.CharField(max_length=300)
+    by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise PermissionError("History is never changed.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("History is never deleted.")
+
+
+class TenantMonime(BaseModel):
+    """A hotel's own Monime space credentials, kept encrypted. Without a row the hotel uses the shared account.
+    The access token and webhook secret are never shown, logged or returned once saved."""
+    tenant = models.OneToOneField(Tenant, on_delete=models.CASCADE, related_name="monime_credentials")
+    space_id = models.CharField(max_length=100)
+    token_encrypted = models.TextField()
+    webhook_secret_encrypted = models.TextField()
+    status = models.CharField(max_length=10, default="unchecked")  # unchecked, valid, invalid
+    checked_at = models.DateTimeField(null=True, blank=True)
+    rotated_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")

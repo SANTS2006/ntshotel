@@ -157,6 +157,8 @@ doc(payments.MyReceiptView, "get", PDF)
 doc(payments.MonimeReturnView, "get", NOTHING, status=303, methods=["GET", "POST"])
 doc(payments.MonimeWebhookView, "post", obj("WebhookAck", status=text()), obj(
     "MonimeEvent", event=s.DictField(), object=s.DictField()))
+doc(payments.HotelMonimeWebhookView, "post", obj("HotelWebhookAck", status=text()), obj(
+    "HotelMonimeEvent", event=s.DictField(), object=s.DictField()))
 
 # ------------------------------------------------------------------ operations and QR portal
 H, K, Q = ops_serializers.HousekeepingTaskSerializer, ops_serializers.TicketSerializer, ops_serializers.ServiceRequestSerializer
