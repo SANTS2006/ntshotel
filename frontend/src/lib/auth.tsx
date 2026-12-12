@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { inPlatformArea } from "./platformAccess";
 import { useLocation, useNavigate } from "react-router-dom";
 import { SigningOut } from "../components/Loader";
 import { api, post, refresh, setOnExpired, tokens, type Tokens } from "./api";
@@ -102,6 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await request();
       setExit(site); // the sign-in guards read this, so they do not send them to the form first
       forget();
+      // leaving the platform area: its secret address is already dead, so go to the public site with a clean load
+      if (inPlatformArea()) { window.location.replace("/"); return; }
       navigate(site, { replace: true });
     } finally {
       setSigningOut(false);

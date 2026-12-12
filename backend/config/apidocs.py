@@ -464,3 +464,15 @@ doc(withdrawal_views.WithdrawalViewSet, "link", withdrawal_views.WithdrawalSeria
     withdrawal_views.WithdrawalLinkInput)
 doc(tenants.TenantViewSet, "payment_account", tenant_serializers.TenantSerializer,
     tenant_serializers.PaymentAccountInput)
+
+
+from drf_spectacular.extensions import OpenApiAuthenticationExtension  # noqa: E402
+
+
+class PlatformAwareJWTScheme(OpenApiAuthenticationExtension):
+    """Same bearer token as before; platform accounts additionally send the secret address in X-Platform-Access."""
+    target_class = "apps.accounts.platform_access.PlatformAwareJWT"
+    name = "jwtAuth"
+
+    def get_security_definition(self, auto_schema):
+        return {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}

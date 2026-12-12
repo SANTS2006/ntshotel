@@ -2,9 +2,10 @@
  * API client. The short-lived access token is held in memory only. The refresh token is an HttpOnly cookie the server
  * sets, so no script can read it; localStorage only remembers that there may be a session worth restoring.
  */
+import { platformHeader } from "./platformAccess";
 const BASE = "/api/v1/";
 const FLAG = "hh.signed-in";
-const OURS = { "X-Requested-With": "hh" }; // the server wants this before it will act on the cookie
+const ours = () => ({ "X-Requested-With": "hh", ...platformHeader() }); // the server wants this before it will act on the cookie
 
 try {
   sessionStorage.removeItem("hh.tokens"); // earlier versions kept both tokens here
@@ -60,7 +61,7 @@ let refreshing: Promise<boolean> | null = null;
 // Refresh tokens rotate, so concurrent requests must share one refresh, and tabs must take turns.
 export function refresh(): Promise<boolean> {
   const exchange = async () => {
-    const res = await fetch(`${BASE}auth/refresh/`, { method: "POST", headers: OURS });
+    const res = await fetch(`${BASE}auth/refresh/`, { method: "POST", headers: ours() });
     if (res.status === 401) return false;
     // busy, restarting or unreachable: the session may be perfectly good, so do not throw it away
     if (!res.ok) throw new ApiError(res.status, "unavailable", "The server is busy. Try again in a moment.");
@@ -105,7 +106,7 @@ export function encode(body: unknown): BodyInit | undefined {
 }
 
 async function send(path: string, { method = "GET", body, auth = true }: Options): Promise<Response> {
-  const headers: Record<string, string> = { ...OURS };
+  const headers: Record<string, string> = { ...ours() };
   const current = tokens.get();
   if (auth && current) headers.Authorization = `Bearer ${current.access}`;
   const payload = encode(body);

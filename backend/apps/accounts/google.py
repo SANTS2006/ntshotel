@@ -139,9 +139,14 @@ class GoogleLoginView(APIView):
             user = sign_in(tenant, verify(d["credential"]), accept_terms=d["accept_terms"], request=request)
         except GoogleError as e:
             return Response({"error": {"code": e.code, "detail": str(e)}}, status=e.status)
+        from . import platform_access
+        if user.is_platform_admin and not platform_access.valid(request):
+            return Response({"error": {"code": "authentication_failed", "detail": "Invalid credentials."}}, status=401)
         refused = second_factor_error(user, d.get("otp"))  # Google does not replace this account's own second step
         if refused:
             return refused
+        if user.is_platform_admin:
+            platform_access.claim(request, user)
         refresh = RefreshToken.for_user(user)
         refresh["tenant"] = str(tenant.pk) if tenant else None
         log_action("auth.login", request=request, user=user, tenant=tenant, new={"via": "google"})

@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -15,7 +16,7 @@ from apps.audit_logs.service import client_ip, log_action
 from apps.core.permissions import PasswordChangeNotPending
 from apps.tenants.models import Tenant
 
-from . import cookies, sessions
+from . import cookies, platform_access, sessions
 from .avatars import AvatarInput, avatar_url
 from .avatars import replace as replace_avatar
 from .models import InvitationToken, User
@@ -85,6 +86,13 @@ class LoginView(APIView):
                 cache.set(each, cache.get(each, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
             log_action("auth.login_failed", request=request, tenant=tenant, new={"email": email})
             return _fail()
+        if user.is_platform_admin and not platform_access.valid(request):
+            # not through the secret address: the same answer as a wrong password, and it counts against the guesser
+            for each in failed_keys:
+                cache.set(each, cache.get(each, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
+            platform_access.note_miss(request)
+            log_action("auth.login_failed", request=request, tenant=tenant, new={"email": email, "why": "platform sign-in without its address"})
+            return _fail()
         if user.is_customer and not user.email_verified:
             return Response({"error": {"code": "email_not_verified", "detail": "Verify your email first."}}, status=403)
         if tenant and not tenant.is_operational:
@@ -101,6 +109,8 @@ class LoginView(APIView):
             return refused
         cache.delete(key)
         cache.delete(_lock_key(tenant.slug if tenant else None, email, client_ip(request)))
+        if user.is_platform_admin:
+            platform_access.claim(request, user)
         refresh = RefreshToken.for_user(user)
         refresh["tenant"] = str(user.tenant_id) if user.tenant_id else None
         user.last_login = timezone.now()
@@ -122,11 +132,52 @@ class RefreshView(APIView):
         if not (token and cookies.from_our_page(request)):
             return _fail("Sign in again.")
         try:
+            owner = User.objects.filter(pk=RefreshToken(token).get("user_id")).first()
+        except TokenError:
+            owner = None
+        if owner is not None and owner.is_platform_admin and not platform_access.valid(request):
+            return _fail("Sign in again.")  # a platform session cannot be carried on without its secret address
+        try:
             access, rotated = sessions.rotate(token)
         except TokenError:
             # the cookie is left alone: another request may just have replaced it with a good one
             return _fail("Invalid or expired refresh token.")
         return cookies.put(Response({"access": access}), rotated)
+
+
+class PlatformAccessView(APIView):
+    """The five-click door asks here for a fresh secret address. Anyone may ask (it opens nothing by itself: sign-in, role and
+    second step still apply), so it is rate limited, and the answer is never logged."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "platform_access"
+
+    @extend_schema(request=None, responses={200: dict, 404: None})
+    def post(self, request):
+        if not cookies.from_our_page(request):
+            return Response(status=404)
+        code = platform_access.issue(request)
+        if code is None:
+            return Response(status=404)
+        response = Response({"code": code})
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class PlatformAccessCheckView(APIView):
+    """Does the address in the browser's URL still work? 204 if so, otherwise the same bare 404 as any unknown page."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(responses={204: None, 404: None})
+    def get(self, request):
+        if platform_access.too_many_misses(request) or not platform_access.valid(request):
+            platform_access.note_miss(request)
+            return Response(status=404)
+        return Response(status=204)
 
 
 class LogoutView(APIView):
@@ -142,7 +193,10 @@ class LogoutView(APIView):
             try:
                 refresh = RefreshToken(token)
                 refresh.blacklist()
-                log_action("auth.logout", request=request, user=User.objects.filter(pk=refresh["user_id"]).first())
+                who = User.objects.filter(pk=refresh["user_id"]).first()
+                if who is not None and who.is_platform_admin:
+                    platform_access.revoke(request, who)  # the secret address dies with the session; the next one must be asked for afresh
+                log_action("auth.logout", request=request, user=who)
             except TokenError:
                 pass
         return cookies.drop(Response(status=status.HTTP_204_NO_CONTENT))

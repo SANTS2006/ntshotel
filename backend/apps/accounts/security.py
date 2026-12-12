@@ -42,6 +42,9 @@ def revoke_sessions(user):
     """Blacklist every refresh token. Access tokens already issued last at most JWT_ACCESS_MINUTES."""
     for token in OutstandingToken.objects.filter(user=user, expires_at__gt=timezone.now()):
         BlacklistedToken.objects.get_or_create(token=token)
+    if getattr(user, "is_platform_admin", False):  # a platform account's secret address goes with its sessions
+        from .platform_access import revoke
+        revoke(user=user, reason="sessions_revoked")
 
 
 class _Public(APIView):

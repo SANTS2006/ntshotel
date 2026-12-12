@@ -127,7 +127,7 @@ function LoginForm() {
   const [params] = useSearchParams();
   const [needsCode, setNeedsCode] = useState(false);
   // the hotel comes from the link that was followed; without one the server finds it from the account
-  const hotel = params.get("hotel") ?? "";
+  const hotel = useLocation().pathname === "/platform-login" ? "platform" : params.get("hotel") ?? "";
   const hotelName = useHotelName(hotel);
   const registering = useLocation().pathname === "/register" && !!hotel && hotel !== "platform";
   const [choice, setChoice] = useState<{ email: string; password: string; hotels: { slug: string; name: string }[] } | null>(null);

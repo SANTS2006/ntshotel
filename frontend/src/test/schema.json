@@ -959,6 +959,54 @@
                 }
             }
         },
+        "/api/v1/auth/platform-access/": {
+            "post": {
+                "operationId": "v1_auth_platform_access_create",
+                "description": "The five-click door asks here for a fresh secret address. Anyone may ask (it opens nothing by itself: sign-in, role and\nsecond step still apply), so it is rate limited, and the answer is never logged.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/platform-access/check/": {
+            "get": {
+                "operationId": "v1_auth_platform_access_check_retrieve",
+                "description": "Does the address in the browser's URL still work? 204 if so, otherwise the same bare 404 as any unknown page.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "404": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/refresh/": {
             "post": {
                 "operationId": "v1_auth_refresh_create",

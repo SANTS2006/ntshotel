@@ -1,7 +1,7 @@
 /** The platform's own public website. It lists only what the system does. */
 import { ArrowRight, BedDouble, Building2, CalendarCheck, CreditCard, GraduationCap, Home, Tent, Globe, Mail, MessageCircle, Phone, ShieldCheck, Users, Utensils, Wrench } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { openPlatformDoor } from "../lib/platformAccess";
 import { BrandLogo } from "../components/Brand";
 import { ContactForm, FeedbackButton, WhatsAppLink } from "../components/SiteForms";
 import { Parallax, Reveal, Tilt } from "../components/Motion";
@@ -70,15 +70,26 @@ const SERVICES = [
 
 const LINKS = ["features", "how", "services", "faq", "pricing", "contact"];
 
-/** Five clicks on the empty part of the bar open the sign-in page. A convenience only: sign-in is what protects it. */
+/** Five consecutive clicks on the empty part of the bar ask the server for a new secret address and go to its sign-in page.
+ *  A click anywhere else, or a pause, starts the count again. A convenience only: sign-in is what protects the area. */
 function HiddenDoor() {
-  const navigate = useNavigate();
   const clicks = useRef<number[]>([]);
+  const busy = useRef(false);
+  useEffect(() => {
+    // any click that is not on the door (another part of the bar, the page) breaks the run
+    const elsewhere = (e: MouseEvent) => { if (!(e.target as HTMLElement | null)?.closest?.("[data-testid='hidden-door']")) clicks.current = []; };
+    document.addEventListener("click", elsewhere, true);
+    return () => document.removeEventListener("click", elsewhere, true);
+  }, []);
   return (
     <div data-testid="hidden-door" aria-hidden="true" className="h-8 flex-1" onClick={() => {
       const now = Date.now();
       clicks.current = [...clicks.current.filter((t) => now - t < 3000), now];
-      if (clicks.current.length >= 5) navigate("/login");
+      if (clicks.current.length === 5 && !busy.current) {
+        clicks.current = [];
+        busy.current = true;
+        void openPlatformDoor().finally(() => { busy.current = false; });
+      }
     }} />
   );
 }

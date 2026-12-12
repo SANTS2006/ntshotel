@@ -40,7 +40,16 @@ def credential(email="new@gmail.com", key=KEY, **claims):
 
 def sign_in(token, slug="hotel-a", **extra):
     cache.clear()
-    return api().post("/api/v1/auth/google/", {"credential": token, "tenant": slug, **extra}, format="json")
+    headers = {}
+    if slug == "platform":  # the platform area is entered only through its secret address
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.accounts import platform_access as pa
+        from apps.accounts.models import PlatformAccessSecret
+        raw = "Zz" * 16
+        PlatformAccessSecret.objects.get_or_create(digest=pa._digest(raw), defaults={"expires_at": timezone.now() + timedelta(hours=1)})
+        headers = {"HTTP_X_PLATFORM_ACCESS": raw}
+    return api().post("/api/v1/auth/google/", {"credential": token, "tenant": slug, **extra}, format="json", **headers)
 
 
 def test_google_creates_a_guest_only_with_terms_and_rejects_bad_tokens():

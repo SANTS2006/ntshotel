@@ -219,3 +219,19 @@ class EmailVerificationCode(BaseModel):
             obj.attempts += 1
             obj.save(update_fields=["attempts"])
             return False
+
+
+class PlatformAccessSecret(models.Model):
+    """One secret address for the platform admin area. Only a keyed hash is kept: the secret itself is shown once, to the
+    browser that asked for it, and can never be read back. It is valid only until it expires or is revoked."""
+    digest = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    claimed_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")  # who signed in with it
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_reason = models.CharField(max_length=30, blank=True)  # logout, replaced, expired
+    requested_from = models.CharField(max_length=64, blank=True)  # a hash of the requester's address, never the address
+
+    class Meta:
+        indexes = [models.Index(fields=["expires_at"])]

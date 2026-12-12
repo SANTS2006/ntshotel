@@ -326,10 +326,19 @@ describe("public websites", () => {
     expect(await screen.findByText("Contact details have not been published yet.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /sign in|log in/i })).toBeNull();
     const door = screen.getByTestId("hidden-door");
+    const assigned = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign: assigned, pathname: "/" });
+    const asked = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ code: "a8Kp92LmQx7Nw4BcT5Yz1Rj6Hd3Fs9Vb" }), { status: 200 }));
     for (let i = 0; i < 4; i++) await userEvent.click(door);
-    expect(screen.queryByRole("heading", { name: /sign in/i })).toBeNull();
-    await userEvent.click(door);
-    expect(await screen.findByRole("heading", { name: /sign in/i })).toBeTruthy();
+    expect(asked).not.toHaveBeenCalled(); // four are not enough
+    await userEvent.click(screen.getByText("Contact details have not been published yet.")); // another part of the page breaks the run
+    for (let i = 0; i < 4; i++) await userEvent.click(door);
+    expect(asked).not.toHaveBeenCalled();
+    await userEvent.click(door); // the fifth in a row
+    await vi.waitFor(() => expect(assigned).toHaveBeenCalledWith("/a8Kp92LmQx7Nw4BcT5Yz1Rj6Hd3Fs9Vb/platform-login"));
+    expect(asked).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    asked.mockRestore();
   });
 
   it("says plainly when a hotel has not written a policy", async () => {

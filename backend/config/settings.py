@@ -193,7 +193,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.platform_access.PlatformAwareJWT"],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
         "apps.core.permissions.PasswordChangeNotPending",
@@ -202,7 +202,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 25,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle", "rest_framework.throttling.UserRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "10/min", "refresh": "240/min", "phone_code": "5/hour", "qr": "20/min", "message": "10/hour"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "10/min", "refresh": "240/min", "phone_code": "5/hour", "platform_access": env("PLATFORM_ACCESS_RATE", default="5/hour"), "qr": "20/min", "message": "10/hour"},
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
 SIMPLE_JWT = {
@@ -273,7 +273,13 @@ if HOSTED:  # the site's own address and anything else deliberately listed; neve
 ENFORCE_SAME_ORIGIN = env.bool("ENFORCE_SAME_ORIGIN", default=not DEBUG)
 # the request header in which the hosting proxy gives the visitor's real address; empty trusts X-Forwarded-For
 CLIENT_IP_HEADER = env("CLIENT_IP_HEADER", default="CF-Connecting-IP" if HOSTED else "")
-SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SECURE_REFERRER_POLICY = "no-referrer"  # a secret address must never leak through a Referer header
+# the platform admin area's secret address: how long an unused one lives, how long a signed-in one lasts, how many wrong guesses are tolerated
+PLATFORM_ACCESS_LOGIN_MINUTES = env.int("PLATFORM_ACCESS_LOGIN_MINUTES", default=15)
+PLATFORM_ACCESS_SESSION_MINUTES = env.int("PLATFORM_ACCESS_SESSION_MINUTES", default=480)
+PLATFORM_ACCESS_MAX_MISSES = env.int("PLATFORM_ACCESS_MAX_MISSES", default=20)
+from corsheaders.defaults import default_headers  # noqa: E402
+CORS_ALLOW_HEADERS = [*default_headers, "x-platform-access", "x-requested-with"]
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin-allow-popups"  # Google sign-in opens a window
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Strict"
